@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildLedger } from "@/domain/ledger";
 import { bps, cents } from "@/domain/money";
 import type { FinanceSnapshot, IsoDate, Uuid } from "@/domain/types";
+import { EMPTY_WORK_DATA } from "@/domain/work-types";
 import {
   DemoReadOnlyError,
   ProviderError,
@@ -299,6 +300,11 @@ export function runDataProviderContract(
       expect(provider.capabilities.canWrite).toBe(options.canWrite);
     });
 
+    it("spec 016: the Work section exists only where the provider can write", async () => {
+      expect(provider.capabilities.work).toBe(options.canWrite);
+      if (!options.canWrite) expect(await provider.work.load()).toEqual(EMPTY_WORK_DATA);
+    });
+
     it("loadSnapshot returns valid domain types with every foreign key resolved", async () => {
       const snapshot = await provider.loadSnapshot();
       const parsed = financeSnapshotSchema.safeParse(snapshot);
@@ -549,6 +555,73 @@ export function runDataProviderContract(
         await provider.statementMarks.remove(first.id);
         await provider.statementMarks.remove(first.id); // unknown id doesn't fail
         expect((await provider.statementMarks.list()).some((m) => m.id === first.id)).toBe(false);
+      });
+
+      it("work: employer, rates, a period with special days; overlap rejected (spec 016)", async () => {
+        const w = provider.work;
+        const employer = await w.saveEmployer({
+          id: null,
+          name: "Acme",
+          clientName: "Client",
+          hiredOn: d("2025-01-01"),
+          notes: "",
+          weeklyMinutes: 2640,
+          pp1StartDay: 23,
+          pp2StartDay: 8,
+          toleranceCents: cents(100),
+          economyDaysPerYear: 3,
+          sickDaysPerYear: 5,
+          vacationDaysPerYear: 12,
+        });
+        const rate = {
+          id: null,
+          employerId: employer.id,
+          position: "Agent",
+          rateCents: cents(6000),
+          validFrom: d("2025-01-01"),
+          validTo: null,
+          source: "portal" as const,
+          notes: "",
+        };
+        await w.saveRate(rate);
+        const overlap = await w.saveRate({ ...rate, validFrom: d("2026-01-01") }).then(
+          () => null,
+          (e: unknown) => e,
+        );
+        expect(overlap).toMatchObject({ code: "VALIDATION" });
+
+        const period = await w.savePeriod({
+          id: null,
+          employerId: employer.id,
+          kind: "pp2",
+          workStart: d("2026-10-08"),
+          workEnd: d("2026-10-22"),
+          expectedPayDate: d("2026-10-30"),
+          actualPayDate: null,
+          recordedMinutes: 4800,
+          hoursSource: "time_tracker",
+          minutesBeforeRateChange: null,
+          depositedCents: cents(450_000),
+          cfdiTotalCents: cents(476_000),
+          notes: "",
+          specialDays: [
+            { day: d("2026-10-12"), kind: "vacation", paid: true, creditedMinutes: 480 },
+          ],
+        });
+        expect(period.specialDays).toHaveLength(1);
+
+        const edited = await w.savePeriod({ ...period, recordedMinutes: 4860, specialDays: [] });
+        expect(edited.id).toBe(period.id);
+        expect(edited.recordedMinutes).toBe(4860);
+        expect(edited.specialDays).toEqual([]);
+
+        const loaded = await w.load();
+        expect(loaded.employer?.id).toBe(employer.id);
+        expect(loaded.rates).toHaveLength(1);
+        expect(loaded.periods.map((p) => p.id)).toEqual([period.id]);
+
+        await w.removePeriod(period.id);
+        expect((await w.load()).periods).toEqual([]);
       });
 
       it("settings.update round-trips saveSurplus (spec 013)", async () => {
@@ -1075,6 +1148,16 @@ export function runDataProviderContract(
           ["expenseTemplates.update", () => p.expenseTemplates.update(anyId, { amount: cents(1) })],
           ["expenseTemplates.remove", () => p.expenseTemplates.remove(anyId)],
           ["expenseTemplates.reorder", () => p.expenseTemplates.reorder([anyId])],
+          // Spec 016: the Work section is read-only (and empty) too.
+          ["work.saveEmployer", () => p.work.saveEmployer({ id: null } as never)],
+          ["work.savePayer", () => p.work.savePayer({ id: null } as never)],
+          ["work.removePayer", () => p.work.removePayer(anyId)],
+          ["work.saveRate", () => p.work.saveRate({ id: null } as never)],
+          ["work.removeRate", () => p.work.removeRate(anyId)],
+          ["work.saveAllowance", () => p.work.saveAllowance({ id: null } as never)],
+          ["work.removeAllowance", () => p.work.removeAllowance(anyId)],
+          ["work.savePeriod", () => p.work.savePeriod({ id: null } as never)],
+          ["work.removePeriod", () => p.work.removePeriod(anyId)],
         ];
         for (const [name, write] of writes) {
           const error = await write().then(

@@ -106,7 +106,7 @@ Como dueño, quiero marcar en cada quincena los días que no trabajé (día econ
 
 **Configuración**
 
-- **FR-001**: El dueño MUST poder configurar un empleador: contratante, cliente o campaña, fecha de ingreso, notas, horas semanales contratadas, día de corte del Periodo 1 (1–28, por defecto 23), día de corte del Periodo 2 (1–28, por defecto 8, menor que el del Periodo 1), tolerancia (por defecto $1.00) y cupos anuales de días económicos, de enfermedad y de vacaciones.
+- **FR-001**: El dueño MUST poder configurar un empleador: contratante, cliente o campaña, fecha de ingreso, notas, horas semanales contratadas, día de corte del Periodo 1 (2–28, por defecto 23), día de corte del Periodo 2 (2–28, por defecto 8, menor que el del Periodo 1), tolerancia (por defecto $1.00) y cupos anuales de días económicos, de enfermedad y de vacaciones.
 - **FR-002**: El dueño MUST poder registrar varios pagadores con nombre, RFC opcional y rol (pagador según contrato o emisor del CFDI).
 - **FR-003**: El dueño MUST poder registrar un historial de tarifas: puesto, tarifa por hora, vigencia desde (opcional), vigencia hasta (opcional), fuente y notas. Dos tarifas con vigencia fechada MUST NOT traslaparse. Una tarifa sin "desde" se guarda como "por confirmar" y MUST NOT usarse en cálculos.
 

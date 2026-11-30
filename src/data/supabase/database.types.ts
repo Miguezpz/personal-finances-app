@@ -417,6 +417,52 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"work_allowances": {
+                  Row: { "amount_cents": number; "employer_id": string; "frozen_from": string | null; "id": string; "name": string; "paid_with": string; "user_id": string; "valid_from": string; "valid_to": string | null }
+                  ComputedFields: never
+                  Insert: { "amount_cents": number; "employer_id": string; "frozen_from"?: string | null; "id"?: string; "name": string; "paid_with": string; "user_id"?: string; "valid_from": string; "valid_to"?: string | null }
+                  Update: { "amount_cents"?: number; "employer_id"?: string; "frozen_from"?: string | null; "id"?: string; "name"?: string; "paid_with"?: string; "user_id"?: string; "valid_from"?: string; "valid_to"?: string | null }
+                  Relationships: [
+                    { foreignKeyName: "work_allowances_user_id_employer_id_fkey"; columns: ["user_id", "employer_id"]; isOneToOne: false; referencedRelation: "work_employers"; referencedColumns: ["user_id", "id"] }
+                  ]
+                },"work_employers": {
+                  Row: { "client_name": string; "created_at": string; "economy_days_per_year": number; "hired_on": string | null; "id": string; "name": string; "notes": string; "pp1_start_day": number; "pp2_start_day": number; "sick_days_per_year": number; "tolerance_cents": number; "user_id": string; "vacation_days_per_year": number; "weekly_minutes": number }
+                  ComputedFields: never
+                  Insert: { "client_name"?: string; "created_at"?: string; "economy_days_per_year"?: number; "hired_on"?: string | null; "id"?: string; "name": string; "notes"?: string; "pp1_start_day"?: number; "pp2_start_day"?: number; "sick_days_per_year"?: number; "tolerance_cents"?: number; "user_id"?: string; "vacation_days_per_year"?: number; "weekly_minutes"?: number }
+                  Update: { "client_name"?: string; "created_at"?: string; "economy_days_per_year"?: number; "hired_on"?: string | null; "id"?: string; "name"?: string; "notes"?: string; "pp1_start_day"?: number; "pp2_start_day"?: number; "sick_days_per_year"?: number; "tolerance_cents"?: number; "user_id"?: string; "vacation_days_per_year"?: number; "weekly_minutes"?: number }
+                  Relationships: []
+                },"work_pay_periods": {
+                  Row: { "actual_pay_date": string | null; "cfdi_total_cents": number | null; "created_at": string; "deposited_cents": number | null; "employer_id": string; "expected_pay_date": string; "hours_source": string; "id": string; "kind": string; "minutes_before_rate_change": number | null; "notes": string; "recorded_minutes": number; "user_id": string; "work_end": string; "work_start": string }
+                  ComputedFields: never
+                  Insert: { "actual_pay_date"?: string | null; "cfdi_total_cents"?: number | null; "created_at"?: string; "deposited_cents"?: number | null; "employer_id": string; "expected_pay_date": string; "hours_source": string; "id"?: string; "kind": string; "minutes_before_rate_change"?: number | null; "notes"?: string; "recorded_minutes": number; "user_id"?: string; "work_end": string; "work_start": string }
+                  Update: { "actual_pay_date"?: string | null; "cfdi_total_cents"?: number | null; "created_at"?: string; "deposited_cents"?: number | null; "employer_id"?: string; "expected_pay_date"?: string; "hours_source"?: string; "id"?: string; "kind"?: string; "minutes_before_rate_change"?: number | null; "notes"?: string; "recorded_minutes"?: number; "user_id"?: string; "work_end"?: string; "work_start"?: string }
+                  Relationships: [
+                    { foreignKeyName: "work_pay_periods_user_id_employer_id_fkey"; columns: ["user_id", "employer_id"]; isOneToOne: false; referencedRelation: "work_employers"; referencedColumns: ["user_id", "id"] }
+                  ]
+                },"work_payers": {
+                  Row: { "employer_id": string; "id": string; "name": string; "rfc": string | null; "role": string; "user_id": string }
+                  ComputedFields: never
+                  Insert: { "employer_id": string; "id"?: string; "name": string; "rfc"?: string | null; "role": string; "user_id"?: string }
+                  Update: { "employer_id"?: string; "id"?: string; "name"?: string; "rfc"?: string | null; "role"?: string; "user_id"?: string }
+                  Relationships: [
+                    { foreignKeyName: "work_payers_user_id_employer_id_fkey"; columns: ["user_id", "employer_id"]; isOneToOne: false; referencedRelation: "work_employers"; referencedColumns: ["user_id", "id"] }
+                  ]
+                },"work_rates": {
+                  Row: { "employer_id": string; "id": string; "notes": string; "position": string; "rate_cents": number; "source": string; "user_id": string; "valid_from": string | null; "valid_to": string | null }
+                  ComputedFields: never
+                  Insert: { "employer_id": string; "id"?: string; "notes"?: string; "position": string; "rate_cents": number; "source"?: string; "user_id"?: string; "valid_from"?: string | null; "valid_to"?: string | null }
+                  Update: { "employer_id"?: string; "id"?: string; "notes"?: string; "position"?: string; "rate_cents"?: number; "source"?: string; "user_id"?: string; "valid_from"?: string | null; "valid_to"?: string | null }
+                  Relationships: [
+                    { foreignKeyName: "work_rates_user_id_employer_id_fkey"; columns: ["user_id", "employer_id"]; isOneToOne: false; referencedRelation: "work_employers"; referencedColumns: ["user_id", "id"] }
+                  ]
+                },"work_special_days": {
+                  Row: { "credited_minutes": number; "day": string; "id": string; "kind": string; "paid": boolean; "period_id": string; "user_id": string }
+                  ComputedFields: never
+                  Insert: { "credited_minutes"?: number; "day": string; "id"?: string; "kind": string; "paid"?: boolean; "period_id": string; "user_id"?: string }
+                  Update: { "credited_minutes"?: number; "day"?: string; "id"?: string; "kind"?: string; "paid"?: boolean; "period_id"?: string; "user_id"?: string }
+                  Relationships: [
+                    { foreignKeyName: "work_special_days_user_id_period_id_fkey"; columns: ["user_id", "period_id"]; isOneToOne: false; referencedRelation: "work_pay_periods"; referencedColumns: ["user_id", "id"] }
+                  ]
                 }
           }
           Views: {
@@ -451,6 +497,9 @@ isOneToOne: false
                            },
 "save_distribution_rule":
 { Args: { "p_rule": Json,"p_subrules": Json }; Returns: string
+                           },
+"save_work_period":
+{ Args: { "p_id"?: string,"p_period": Json,"p_special_days": Json }; Returns: string
                            },
 "update_account_with_installments":
 { Args: { "p_id": string,"p_installments": Json,"p_patch": Json }; Returns: {

@@ -28,21 +28,21 @@
 
 ## Phase 2: Datos
 
-- [ ] T006 `supabase/migrations/0015_work_payroll.sql`: `btree_gist`; tablas `work_employers`, `work_payers`, `work_rates` (exclusión gist), `work_allowances`, `work_pay_periods`, `work_special_days` con FK compuestas `(user_id, …)`, checks y `on delete cascade` desde `auth.users`; RLS (enable + force, `<tabla>_owner`, revoke anon/public, revoke truncate/references/trigger); RPC `save_work_period` `security invoker` con `grant execute` a `authenticated`.
-- [ ] T007 `supabase/tests/work-payroll.test.sql` (pgTAP): RLS entre dos usuarios, anon sin acceso, exclusión de tarifas, días especiales fuera de rango rechazados, RPC atómico, cascada al borrar el usuario. Agregar las tablas nuevas a `account-deletion.test.sql` si las enumera.
-- [ ] T008 Aplicar 0015 a la nube con el MCP (versión = prefijo del archivo), verificar políticas y grants con SQL de solo lectura y regenerar `src/data/supabase/database.types.ts` desde la nube.
-- [ ] T009 `src/data/provider.ts`: `WorkRepository` (`load`, `saveEmployer`, `savePayer`/`removePayer`, `saveRate`/`removeRate`, `saveAllowance`/`removeAllowance`, `savePeriod`/`removePeriod`), `capabilities.work`. Mappers en `src/data/supabase/mappers.ts`; `src/data/supabase/repos/work.ts`; cablear en `src/data/supabase/provider.ts` (`work: true`) y `src/data/mock/provider.ts` (`work: false`, `load` vacío, escrituras `denyWrite`).
-- [ ] T010 `tests/contract/data-provider.contract.ts`: mock (vacío, solo lectura) y Supabase local (guardar empleador, tarifa, quincena con días especiales, editar, borrar; traslape ⇒ `VALIDATION`).
+- [X] T006 `supabase/migrations/0015_work_payroll.sql`: `btree_gist`; tablas `work_employers`, `work_payers`, `work_rates` (exclusión gist), `work_allowances`, `work_pay_periods`, `work_special_days` con FK compuestas `(user_id, …)`, checks y `on delete cascade` desde `auth.users`; RLS (enable + force, `<tabla>_owner`, revoke anon/public, revoke truncate/references/trigger); RPC `save_work_period` `security invoker` con `grant execute` a `authenticated`.
+- [X] T007 `supabase/tests/work-payroll.test.sql` (pgTAP): RLS entre dos usuarios, anon sin acceso, exclusión de tarifas, días especiales fuera de rango rechazados, RPC atómico, cascada al borrar el usuario. Agregar las tablas nuevas a `account-deletion.test.sql` si las enumera.
+- [X] T008 Aplicar 0015 a la nube con el MCP (versión = prefijo del archivo), verificar políticas y grants con SQL de solo lectura y regenerar `src/data/supabase/database.types.ts` desde la nube.
+- [X] T009 `src/data/provider.ts`: `WorkRepository` (`load`, `saveEmployer`, `savePayer`/`removePayer`, `saveRate`/`removeRate`, `saveAllowance`/`removeAllowance`, `savePeriod`/`removePeriod`), `capabilities.work`. Mappers en `src/data/supabase/mappers.ts`; `src/data/supabase/repos/work.ts`; cablear en `src/data/supabase/provider.ts` (`work: true`) y `src/data/mock/provider.ts` (`work: false`, `load` vacío, escrituras `denyWrite`).
+- [X] T010 `tests/contract/data-provider.contract.ts`: mock (vacío, solo lectura) y Supabase local (guardar empleador, tarifa, quincena con días especiales, editar, borrar; traslape ⇒ `VALIDATION`).
 
 ## Phase 3: US1 + US2 — Quincenas y configuración (P1) 🎯 MVP
 
-- [ ] T011 [P] `tests/unit/features/work-schemas.test.ts` (falla primero) y `src/features/work/schemas.ts`: quincena (HH:MM, montos con `parseMoneyInput`, fecha real opcional, minutos antes del cambio requeridos solo si cruza), empleador (días de corte 1–28, corte P2 < corte P1), tarifa, concepto, pagador, día especial (dentro del rango).
-- [ ] T012 `src/features/work/hooks.ts`: `useWork()` (query `["work"]`, `enabled` por `capabilities.work`) y mutaciones que actualizan la cache con el resultado.
+- [X] T011 [P] `tests/unit/features/work-schemas.test.ts` (falla primero) y `src/features/work/schemas.ts`: quincena (HH:MM, montos con `parseMoneyInput`, fecha real opcional, minutos antes del cambio requeridos solo si cruza), empleador (días de corte 1–28, corte P2 < corte P1), tarifa, concepto, pagador, día especial (dentro del rango).
+- [X] T012 `src/features/work/hooks.ts`: `useWork()` (query `["work"]`, `enabled` por `capabilities.work`) y mutaciones que actualizan la cache con el resultado.
 - [ ] T013 `src/features/work/WorkSettings.tsx` + `src/app/(app)/settings/work/page.tsx`: empleador, pagadores, tarifas (con "por confirmar" y error de traslape), conceptos. `settings-sections.ts` con `requires: "work"` y `SettingsIndex.tsx` filtrando por capability.
 - [ ] T014 `src/features/work/PeriodDialog.tsx`: crear a partir de una fecha (propone tipo, rango, fecha esperada y etiqueta del CFDI), captura y edición; pide minutos antes del cambio solo si cruza; "Reintentar" conserva lo capturado.
 - [ ] T015 `src/features/work/WorkPage.tsx`, `PeriodCard.tsx`, `FlagBadges.tsx` + `src/app/(app)/work/page.tsx`: lista (más reciente primero) con rango, pago esperado/real, depositado, esperado, diferencia, horas pagadas y marcas; estado vacío sin empleador → Ajustes; "No disponible en el demo" sin capability; eliminar con confirmación.
 - [ ] T016 Navegación: `nav-items.ts` (`requires?: "work"`, `visibleNav(capabilities)`), `AppShell.tsx` y `MobileNav.tsx` filtran; `src/proxy.ts` protege `/work`; `tests/unit/components/nav-items.test.ts` y `tests/e2e/app-routes.ts`.
-- [ ] T017 i18n `src/i18n/messages/en.json` y `es.json`: `nav.work`, `settings.work*`, namespace `work`. Paridad.
+- [X] T017 i18n `src/i18n/messages/en.json` y `es.json`: `nav.work`, `settings.work*`, namespace `work`. Paridad.
 
 ## Phase 4: US3 + US4 — Acumulados, días especiales y atrasos (P2)
 

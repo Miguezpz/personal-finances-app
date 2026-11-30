@@ -17,7 +17,7 @@ import { renderHookWithProviders, renderWithProviders } from "../../utils/render
 /** The demo's data, but declared writable = the user's real data. */
 const realDataProvider = (): DataProvider => ({
   ...createMockProvider(),
-  capabilities: { canWrite: true },
+  capabilities: { canWrite: true, work: false },
 });
 
 const AMOUNT = cents(1_234_567);

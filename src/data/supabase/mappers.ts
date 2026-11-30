@@ -370,6 +370,7 @@ function isOffline(): boolean {
 function codeFor(err: RawSupabaseError, status: number | undefined): ProviderErrorCode {
   switch (err.code) {
     case "23514": // check_violation (incl. exact-sum triggers)
+    case "23P01": // exclusion_violation (overlapping work rates, spec 016)
     case "23502": // not_null_violation
     case "22P02": // invalid_text_representation (bad uuid/date)
     case "22007": // invalid_datetime_format

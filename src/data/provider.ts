@@ -33,6 +33,15 @@ import type {
   StatementMark,
 } from "@/domain/types";
 import type { InstallmentDates } from "@/domain/card-terms";
+import type {
+  WorkAllowance,
+  WorkData,
+  WorkEmployer,
+  WorkPayer,
+  WorkPayPeriod,
+  WorkRate,
+  WorkSpecialDay,
+} from "@/domain/work-types";
 
 // ---------------------------------------------------------------------------
 // Errores tipados
@@ -237,6 +246,30 @@ export interface LedgerRepository {
   list(range?: { from: IsoDate; to: IsoDate }): Promise<LedgerEntry[]>;
 }
 
+/**
+ * Spec 016 · Work section (pay verifier). Loaded on its own (not part of FinanceSnapshot): it only
+ * matters on /work and /settings/work. `save*` creates when `id` is null and updates otherwise.
+ */
+export type SaveInput<T extends { id: Uuid }> = NewEntity<T> & { id: Uuid | null };
+export type SaveWorkPeriodInput = SaveInput<Omit<WorkPayPeriod, "specialDays">> & {
+  specialDays: ReadonlyArray<NewEntity<WorkSpecialDay>>;
+};
+
+export interface WorkRepository {
+  load(): Promise<WorkData>;
+  saveEmployer(input: SaveInput<WorkEmployer>): Promise<WorkEmployer>;
+  savePayer(input: SaveInput<WorkPayer>): Promise<WorkPayer>;
+  removePayer(id: Uuid): Promise<void>;
+  /** Two dated rates of one employer that overlap ⇒ ProviderError("VALIDATION"). */
+  saveRate(input: SaveInput<WorkRate>): Promise<WorkRate>;
+  removeRate(id: Uuid): Promise<void>;
+  saveAllowance(input: SaveInput<WorkAllowance>): Promise<WorkAllowance>;
+  removeAllowance(id: Uuid): Promise<void>;
+  /** Atomic (RPC save_work_period): the period and all its special days. */
+  savePeriod(input: SaveWorkPeriodInput): Promise<WorkPayPeriod>;
+  removePeriod(id: Uuid): Promise<void>;
+}
+
 // ---------------------------------------------------------------------------
 // Auth
 // ---------------------------------------------------------------------------
@@ -281,6 +314,11 @@ export interface ProviderCapabilities {
    * usuario siguen intentando escribir y reciben DemoReadOnlyError → toast (FR-047).
    */
   readonly canWrite: boolean;
+  /**
+   * Spec 016: the private Work section exists. false in the demo (it has no fictional data), which
+   * hides it from the navigation and settings.
+   */
+  readonly work: boolean;
 }
 
 export interface DataProvider {
@@ -301,6 +339,7 @@ export interface DataProvider {
   readonly goals: GoalsRepository;
   readonly netWorth: NetWorthRepository;
   readonly ledger: LedgerRepository;
+  readonly work: WorkRepository;
   /** Todo el historial en una sola lectura, para exportar a CSV y para los cálculos derivados. */
   loadSnapshot(): Promise<FinanceSnapshot>;
 }

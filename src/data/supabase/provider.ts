@@ -20,6 +20,7 @@ import { createReceivablesRepository } from "./repos/receivables";
 import { createRulesRepository } from "./repos/rules";
 import { createSettingsRepository } from "./repos/settings";
 import { createTaxonomyRepository } from "./repos/taxonomy";
+import { createWorkRepository } from "./repos/work";
 
 export interface SupabaseProviderOptions {
   /** Injected in tests; defaults to the browser client configured from the environment. */
@@ -45,7 +46,7 @@ export function createSupabaseProvider(options: SupabaseProviderOptions = {}): D
 
   return {
     mode: "live",
-    capabilities: { canWrite: true },
+    capabilities: { canWrite: true, work: true },
     auth: createSupabaseAuth(db),
     settings,
     accounts,
@@ -60,6 +61,7 @@ export function createSupabaseProvider(options: SupabaseProviderOptions = {}): D
     goals,
     netWorth,
     ledger,
+    work: createWorkRepository(db),
 
     /** The whole history in one parallel batch (each table paged past PostgREST's max_rows). */
     async loadSnapshot(): Promise<FinanceSnapshot> {

@@ -7,6 +7,7 @@ import { todayIn } from "@/domain/periods";
 import { DEFAULT_TIMEZONE } from "@/domain/settings";
 import { buildLedger } from "@/domain/ledger";
 import type { FinanceSnapshot, IsoDate, Uuid } from "@/domain/types";
+import { EMPTY_WORK_DATA } from "@/domain/work-types";
 import type { AuthSession, DataProvider } from "../provider";
 import { denyWrite } from "./read-only";
 import { generateDemoSnapshot } from "./seed";
@@ -39,7 +40,7 @@ export function createMockProvider(options: MockProviderOptions = {}): DataProvi
 
   return {
     mode: "demo",
-    capabilities: { canWrite: false },
+    capabilities: { canWrite: false, work: false },
 
     auth: {
       getSession: () => Promise.resolve(DEMO_SESSION),
@@ -153,6 +154,20 @@ export function createMockProvider(options: MockProviderOptions = {}): DataProvi
 
     ledger: {
       list: (range) => list(buildLedger(s()).filter((e) => inRange(e.occurredOn, range))),
+    },
+
+    // Spec 016: the Work section is private; the demo has no data for it (capabilities.work).
+    work: {
+      load: () => Promise.resolve(EMPTY_WORK_DATA),
+      saveEmployer: () => denyWrite("work.saveEmployer"),
+      savePayer: () => denyWrite("work.savePayer"),
+      removePayer: () => denyWrite("work.removePayer"),
+      saveRate: () => denyWrite("work.saveRate"),
+      removeRate: () => denyWrite("work.removeRate"),
+      saveAllowance: () => denyWrite("work.saveAllowance"),
+      removeAllowance: () => denyWrite("work.removeAllowance"),
+      savePeriod: () => denyWrite("work.savePeriod"),
+      removePeriod: () => denyWrite("work.removePeriod"),
     },
 
     loadSnapshot: () => Promise.resolve(s()),
