@@ -2,19 +2,29 @@ import { describe, expect, it } from "vitest";
 import {
   isSecondaryRoute,
   MOBILE_BAR_ITEMS,
-  NAV_GROUPS,
-  SECONDARY_NAV_GROUPS,
+  navGroupsFor,
+  secondaryNavGroupsFor,
 } from "@/components/layout/nav-items";
+
+const LIVE = { work: true };
+const DEMO = { work: false };
 
 describe("nav-items (spec 008)", () => {
   it("groups the destinations in the agreed order", () => {
-    expect(NAV_GROUPS.map((g) => [g.id, g.items.map((i) => i.href)])).toEqual([
+    expect(navGroupsFor(LIVE).map((g) => [g.id, g.items.map((i) => i.href)])).toEqual([
       ["main", ["/dashboard", "/expenses", "/income", "/credit"]],
       ["plan", ["/recurring", "/goals"]],
       ["debts", ["/receivables"]],
-      ["insights", ["/ledger", "/net-worth"]],
+      ["insights", ["/ledger", "/net-worth", "/work"]],
       ["footer", ["/settings"]],
     ]);
+  });
+
+  it("hides Work without the capability (spec 016: not in the demo)", () => {
+    const hrefs = (groups: ReturnType<typeof navGroupsFor>) =>
+      groups.flatMap((g) => g.items.map((i) => i.href));
+    expect(hrefs(navGroupsFor(DEMO))).not.toContain("/work");
+    expect(hrefs(secondaryNavGroupsFor(DEMO))).not.toContain("/work");
   });
 
   it("puts Home, Expenses and Credit in the bottom bar", () => {
@@ -22,11 +32,11 @@ describe("nav-items (spec 008)", () => {
   });
 
   it("lists every other destination in the More panel, Income under main", () => {
-    expect(SECONDARY_NAV_GROUPS.map((g) => [g.id, g.items.map((i) => i.href)])).toEqual([
+    expect(secondaryNavGroupsFor(LIVE).map((g) => [g.id, g.items.map((i) => i.href)])).toEqual([
       ["main", ["/income"]],
       ["plan", ["/recurring", "/goals"]],
       ["debts", ["/receivables"]],
-      ["insights", ["/ledger", "/net-worth"]],
+      ["insights", ["/ledger", "/net-worth", "/work"]],
       ["footer", ["/settings"]],
     ]);
   });

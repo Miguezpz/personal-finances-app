@@ -18,6 +18,7 @@ const PROTECTED_PREFIXES = [
   "/goals",
   "/net-worth",
   "/ledger",
+  "/work",
   "/settings",
 ] as const;
 

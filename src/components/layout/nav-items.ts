@@ -1,5 +1,6 @@
 import {
   BookText,
+  BriefcaseBusiness,
   CalendarClock,
   CreditCard,
   HandCoins,
@@ -28,9 +29,17 @@ export interface NavItem {
     | "goals"
     | "netWorth"
     | "ledger"
+    | "work"
     | "settings";
   icon: LucideIcon;
   group: NavGroupId;
+  /** Shown only when the provider has this capability (spec 016: the private Work section). */
+  requires?: "work";
+}
+
+/** What decides which destinations exist (a subset of ProviderCapabilities). */
+export interface NavCapabilities {
+  work: boolean;
 }
 
 /** Every destination, already in display order (groups first, then order inside the group). */
@@ -44,6 +53,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/receivables", labelKey: "receivables", icon: HandCoins, group: "debts" },
   { href: "/ledger", labelKey: "ledger", icon: BookText, group: "insights" },
   { href: "/net-worth", labelKey: "netWorth", icon: TrendingUp, group: "insights" },
+  { href: "/work", labelKey: "work", icon: BriefcaseBusiness, group: "insights", requires: "work" },
   { href: "/settings", labelKey: "settings", icon: Settings, group: "footer" },
 ];
 
@@ -60,7 +70,12 @@ function groupsOf(items: readonly NavItem[]): NavGroup[] {
   );
 }
 
-export const NAV_GROUPS: readonly NavGroup[] = groupsOf(NAV_ITEMS);
+const isVisible = (item: NavItem, caps: NavCapabilities) => !item.requires || caps[item.requires];
+
+/** Sidebar groups for these capabilities. */
+export function navGroupsFor(caps: NavCapabilities): NavGroup[] {
+  return groupsOf(NAV_ITEMS.filter((i) => isVisible(i, caps)));
+}
 
 /** Destinations of the mobile bottom bar (spec 008, FR-003); "＋" and "More" sit between/after. */
 const MOBILE_BAR_ORDER = ["/dashboard", "/expenses", "/credit"];
@@ -69,9 +84,11 @@ export const MOBILE_BAR_ITEMS: readonly NavItem[] = MOBILE_BAR_ORDER.map(
 );
 
 /** What the "More" panel lists: every destination the bottom bar doesn't show, grouped. */
-export const SECONDARY_NAV_GROUPS: readonly NavGroup[] = groupsOf(
-  NAV_ITEMS.filter((item) => !MOBILE_BAR_ORDER.includes(item.href)),
-);
+export function secondaryNavGroupsFor(caps: NavCapabilities): NavGroup[] {
+  return groupsOf(
+    NAV_ITEMS.filter((item) => isVisible(item, caps) && !MOBILE_BAR_ORDER.includes(item.href)),
+  );
+}
 
 export function isActiveRoute(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);

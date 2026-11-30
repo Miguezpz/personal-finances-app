@@ -30,9 +30,9 @@ import { CreateSheet } from "./CreateSheet";
 import { DialogHost } from "./DialogHost";
 import {
   isActiveRoute,
-  NAV_GROUPS,
+  navGroupsFor,
   NAV_ITEMS,
-  SECONDARY_NAV_GROUPS,
+  secondaryNavGroupsFor,
   type NavGroup,
   type NavItem,
   TILE_CLASS,
@@ -124,6 +124,7 @@ function NavGroups({
 function MoreGrid({ onNavigate }: { onNavigate: () => void }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
+  const secondaryGroups = secondaryNavGroupsFor(useDataProvider().capabilities);
   const tileClass = (active: boolean) =>
     // px-1 + wrapping: "Patrimonio" and "Gastos fijos" must fit a 320 px phone without an ellipsis.
     cn(
@@ -134,56 +135,62 @@ function MoreGrid({ onNavigate }: { onNavigate: () => void }) {
   return (
     <div className="mt-3">
       <div className="grid grid-cols-3 gap-2">
-        {SECONDARY_NAV_GROUPS.filter((g) => g.id !== "footer").map(({ id, items }) => (
-          <section key={id} aria-labelledby={`nav-group-${id}-more`} className="contents">
-            <h2 id={`nav-group-${id}-more`} className="sr-only">
-              {t(`groups.${id}`)}
-            </h2>
-            <ul className="contents">
-              {items.map(({ href, labelKey, icon: Icon }) => {
-                const active = isActiveRoute(pathname, href);
-                return (
-                  <li key={href} className="contents">
-                    <Link
-                      href={href}
-                      onClick={onNavigate}
-                      aria-current={active ? "page" : undefined}
-                      data-testid={`more-${labelKey}`}
-                      className={tileClass(active)}
-                    >
-                      <Icon aria-hidden="true" className="size-5" />
-                      <span className="text-center leading-tight">{t(labelKey)}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+        {secondaryGroups
+          .filter((g) => g.id !== "footer")
+          .map(({ id, items }) => (
+            <section key={id} aria-labelledby={`nav-group-${id}-more`} className="contents">
+              <h2 id={`nav-group-${id}-more`} className="sr-only">
+                {t(`groups.${id}`)}
+              </h2>
+              <ul className="contents">
+                {items.map(({ href, labelKey, icon: Icon }) => {
+                  const active = isActiveRoute(pathname, href);
+                  return (
+                    <li key={href} className="contents">
+                      <Link
+                        href={href}
+                        onClick={onNavigate}
+                        aria-current={active ? "page" : undefined}
+                        data-testid={`more-${labelKey}`}
+                        className={tileClass(active)}
+                      >
+                        <Icon aria-hidden="true" className="size-5" />
+                        <span className="text-center leading-tight">{t(labelKey)}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
       </div>
       <ul className="mt-3 border-t pt-3">
-        {SECONDARY_NAV_GROUPS.filter((g) => g.id === "footer").flatMap((g) =>
-          g.items.map(({ href, labelKey, icon: Icon }) => {
-            const active = isActiveRoute(pathname, href);
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  onClick={onNavigate}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-11 items-center gap-3 rounded-xl border px-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                    active ? "bg-nav-active text-nav-active-foreground" : "bg-card hover:bg-muted",
-                  )}
-                >
-                  <Icon aria-hidden="true" className="size-5 shrink-0" />
-                  <span className="flex-1">{t(labelKey)}</span>
-                  <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
-                </Link>
-              </li>
-            );
-          }),
-        )}
+        {secondaryGroups
+          .filter((g) => g.id === "footer")
+          .flatMap((g) =>
+            g.items.map(({ href, labelKey, icon: Icon }) => {
+              const active = isActiveRoute(pathname, href);
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    onClick={onNavigate}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex min-h-11 items-center gap-3 rounded-xl border px-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                      active
+                        ? "bg-nav-active text-nav-active-foreground"
+                        : "bg-card hover:bg-muted",
+                    )}
+                  >
+                    <Icon aria-hidden="true" className="size-5 shrink-0" />
+                    <span className="flex-1">{t(labelKey)}</span>
+                    <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+                  </Link>
+                </li>
+              );
+            }),
+          )}
       </ul>
     </div>
   );
@@ -319,7 +326,7 @@ export function AppShell({ children, toolbar }: { children: ReactNode; toolbar?:
             className="sticky top-14 flex max-h-[calc(100dvh-3.5rem)] flex-col overflow-y-auto p-4 md:max-lg:p-2"
           >
             <NavGroups
-              groups={NAV_GROUPS}
+              groups={navGroupsFor(provider.capabilities)}
               pinFooter
               footerExtra={
                 canSignOut ? (

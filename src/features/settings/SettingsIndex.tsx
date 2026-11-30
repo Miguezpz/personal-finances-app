@@ -7,17 +7,20 @@ import { useTranslations } from "next-intl";
 import { navIcon } from "@/components/layout/nav-items";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useDataProvider } from "@/data/context";
 import { ExportButton } from "@/features/ledger/ExportButton";
 import { SETTINGS_SECTIONS } from "./settings-sections";
 
 export function SettingsIndex() {
   const t = useTranslations("settings");
+  const capabilities = useDataProvider().capabilities;
+  const sections = SETTINGS_SECTIONS.filter((s) => !s.requires || capabilities[s.requires]);
   return (
     <section className="flex flex-col gap-6">
       <PageHeader icon={navIcon("/settings")} title={t("title")} description={t("description")} />
 
       <ul className="grid gap-4 md:grid-cols-2">
-        {SETTINGS_SECTIONS.map(({ href, icon: Icon, title, hint }) => (
+        {sections.map(({ href, icon: Icon, title, hint }) => (
           <li key={href}>
             <Link
               href={href}

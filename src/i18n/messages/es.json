@@ -1060,6 +1060,10 @@
       "rateOverlap": "Esta tarifa se traslapa con otra tarifa fechada.",
       "duplicatePeriod": "Esa quincena ya existe.",
       "dayOutOfRange": "Los días deben caer dentro de las fechas trabajadas."
-    }
+    },
+    "rateSourceLabel": "Fuente",
+    "roleLabel": "Rol",
+    "validFromHint": "Déjala vacía si aún no la sabes: la tarifa queda \"por confirmar\".",
+    "perHour": "/h"
   }
 }

@@ -1060,6 +1060,10 @@
       "rateOverlap": "This rate overlaps another dated rate.",
       "duplicatePeriod": "That pay period already exists.",
       "dayOutOfRange": "Days must fall within the worked dates."
-    }
+    },
+    "rateSourceLabel": "Source",
+    "roleLabel": "Role",
+    "validFromHint": "Leave it empty if you don't know it yet: the rate stays \"to be confirmed\".",
+    "perHour": "/h"
   }
 }

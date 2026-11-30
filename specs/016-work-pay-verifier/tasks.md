@@ -38,21 +38,21 @@
 
 - [X] T011 [P] `tests/unit/features/work-schemas.test.ts` (falla primero) y `src/features/work/schemas.ts`: quincena (HH:MM, montos con `parseMoneyInput`, fecha real opcional, minutos antes del cambio requeridos solo si cruza), empleador (días de corte 1–28, corte P2 < corte P1), tarifa, concepto, pagador, día especial (dentro del rango).
 - [X] T012 `src/features/work/hooks.ts`: `useWork()` (query `["work"]`, `enabled` por `capabilities.work`) y mutaciones que actualizan la cache con el resultado.
-- [ ] T013 `src/features/work/WorkSettings.tsx` + `src/app/(app)/settings/work/page.tsx`: empleador, pagadores, tarifas (con "por confirmar" y error de traslape), conceptos. `settings-sections.ts` con `requires: "work"` y `SettingsIndex.tsx` filtrando por capability.
-- [ ] T014 `src/features/work/PeriodDialog.tsx`: crear a partir de una fecha (propone tipo, rango, fecha esperada y etiqueta del CFDI), captura y edición; pide minutos antes del cambio solo si cruza; "Reintentar" conserva lo capturado.
-- [ ] T015 `src/features/work/WorkPage.tsx`, `PeriodCard.tsx`, `FlagBadges.tsx` + `src/app/(app)/work/page.tsx`: lista (más reciente primero) con rango, pago esperado/real, depositado, esperado, diferencia, horas pagadas y marcas; estado vacío sin empleador → Ajustes; "No disponible en el demo" sin capability; eliminar con confirmación.
-- [ ] T016 Navegación: `nav-items.ts` (`requires?: "work"`, `visibleNav(capabilities)`), `AppShell.tsx` y `MobileNav.tsx` filtran; `src/proxy.ts` protege `/work`; `tests/unit/components/nav-items.test.ts` y `tests/e2e/app-routes.ts`.
+- [X] T013 `src/features/work/WorkSettings.tsx` + `src/app/(app)/settings/work/page.tsx`: empleador, pagadores, tarifas (con "por confirmar" y error de traslape), conceptos. `settings-sections.ts` con `requires: "work"` y `SettingsIndex.tsx` filtrando por capability.
+- [X] T014 `src/features/work/PeriodDialog.tsx`: crear a partir de una fecha (propone tipo, rango, fecha esperada y etiqueta del CFDI), captura y edición; pide minutos antes del cambio solo si cruza; "Reintentar" conserva lo capturado.
+- [X] T015 `src/features/work/WorkPage.tsx`, `PeriodCard.tsx`, `FlagBadges.tsx` + `src/app/(app)/work/page.tsx`: lista (más reciente primero) con rango, pago esperado/real, depositado, esperado, diferencia, horas pagadas y marcas; estado vacío sin empleador → Ajustes; "No disponible en el demo" sin capability; eliminar con confirmación.
+- [X] T016 Navegación: `nav-items.ts` (`requires?: "work"`, `visibleNav(capabilities)`), `AppShell.tsx` y `MobileNav.tsx` filtran; `src/proxy.ts` protege `/work`; `tests/unit/components/nav-items.test.ts` y `tests/e2e/app-routes.ts`.
 - [X] T017 i18n `src/i18n/messages/en.json` y `es.json`: `nav.work`, `settings.work*`, namespace `work`. Paridad.
 
 ## Phase 4: US3 + US4 — Acumulados, días especiales y atrasos (P2)
 
-- [ ] T018 Resumen por año y mes en `WorkPage.tsx` (cobrado, esperado, faltante, conceptos congelados no pagados) y uso de días especiales contra cupo en `WorkSettings.tsx`.
-- [ ] T019 Días especiales en `PeriodDialog.tsx` (agregar/quitar, tipo, pagado, minutos acreditados en HH:MM).
-- [ ] T020 Exportar CSV de quincenas (con valores calculados) desde `WorkPage.tsx` con `toCsv` y `downloadBlob` (Principio I).
+- [X] T018 Resumen por año y mes en `WorkPage.tsx` (cobrado, esperado, faltante, conceptos congelados no pagados) y uso de días especiales contra cupo en `WorkSettings.tsx`.
+- [X] T019 Días especiales en `PeriodDialog.tsx` (agregar/quitar, tipo, pagado, minutos acreditados en HH:MM).
+- [X] T020 Exportar CSV de quincenas (con valores calculados) desde `WorkPage.tsx` con `toCsv` y `downloadBlob` (Principio I).
 
 ## Phase 5: Cierre
 
-- [ ] T021 E2E `tests/e2e/us16-work.spec.ts`: `@live` EN y ES (configurar empleador y tarifa, registrar el escenario (a) y ver ambas marcas; Modo Privacidad oculta montos); `@demo` (sin "Trabajo" en la navegación; `/work` muestra no disponible).
-- [ ] T022 Gates locales: `pnpm typecheck && pnpm lint && pnpm test && pnpm check:no-uploads && pnpm check:demo-bundle` y e2e `@demo`. pgTAP, contrato y e2e `@live` en CI.
+- [X] T021 E2E `tests/e2e/us20-work-pay-verifier.spec.ts` (el prefijo us16 ya lo usa pay-calendar) + prueba de componente `tests/unit/features/work-page.test.tsx`: `@live` EN y ES (configurar empleador y tarifa, registrar el escenario (a) y ver ambas marcas; Modo Privacidad oculta montos); `@demo` (sin "Trabajo" en la navegación; `/work` muestra no disponible).
+- [X] T022 Gates locales: `pnpm typecheck && pnpm lint && pnpm test && pnpm check:no-uploads && pnpm check:demo-bundle` y e2e `@demo`. pgTAP, contrato y e2e `@live` en CI.
 - [ ] T023 Push (la migración ya está en la nube desde T008) y revisar CI.
 - [ ] T024 Manual del dueño en la app personal: capturar empleador, tarifas y las 3 quincenas reales; confirmar las marcas esperadas.
