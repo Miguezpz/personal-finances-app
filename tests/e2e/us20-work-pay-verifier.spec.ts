@@ -4,12 +4,15 @@
  *    part of the demo.
  *  - live (live-en, live-es): set up the job and a $60.00/h rate, record a period with 80:00 hours,
  *    a $4,760.00 CFDI and a $4,500.00 deposit, and see "check hours" + "check deposit"; privacy
- *    mode hides every amount on the page.
+ *    mode hides every amount on the page; axe finds no serious issue on /work and /settings/work,
+ *    a 375 px phone has no horizontal overflow, deleting a period can be undone, and removing a
+ *    rate asks first.
  */
 import en from "../../src/i18n/messages/en.json";
 import es from "../../src/i18n/messages/es.json";
 import type { Locale } from "../../src/domain/types";
 import { READABLE_AMOUNT } from "./app-routes";
+import { audit } from "./axe-audit";
 import { expect, test } from "./fixtures";
 
 const MESSAGES = { en, es } as const;
@@ -68,5 +71,39 @@ test.describe("Spec 016 · Work (live)", { tag: "@live" }, () => {
     const text = await page.locator("main").innerText();
     expect(READABLE_AMOUNT.exec(text)?.[0] ?? null).toBeNull();
     await page.getByTestId("privacy-toggle").click();
+
+    // Accessibility on both pages, and a phone without horizontal overflow.
+    await audit(page, "/work");
+    await page.goto("/settings/work");
+    await audit(page, "/settings/work");
+    await page.setViewportSize({ width: 375, height: 812 });
+    for (const route of ["/work", "/settings/work"]) {
+      await page.goto(route);
+      await expect(
+        page.getByTestId(route === "/work" ? "work-period" : "work-rates"),
+      ).toBeVisible();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow, `${route} overflow`).toBeLessThanOrEqual(0);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // Deleting a period hides it and Undo brings it back.
+    await page.goto("/work");
+    await page.getByRole("button", { name: m.work.deletePeriod }).click();
+    await expect(page.getByTestId("work-period")).toHaveCount(0);
+    await page.locator("[data-sonner-toast]").getByRole("button", { name: m.common.undo }).click();
+    await expect(page.getByTestId("work-period")).toHaveCount(1);
+
+    // Removing a rate asks first; cancelling keeps it.
+    await page.goto("/settings/work");
+    await page
+      .getByTestId("work-rates")
+      .getByRole("button", { name: m.work.removeItem.replace("{name}", "Agent") })
+      .click();
+    await expect(page.getByTestId("confirm-remove")).toBeVisible();
+    await page.getByRole("button", { name: m.common.cancel }).click();
+    await expect(page.getByTestId("work-rates")).toContainText("Agent");
   });
 });

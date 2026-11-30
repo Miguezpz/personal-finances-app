@@ -260,7 +260,7 @@ export interface WorkRepository {
   saveEmployer(input: SaveInput<WorkEmployer>): Promise<WorkEmployer>;
   savePayer(input: SaveInput<WorkPayer>): Promise<WorkPayer>;
   removePayer(id: Uuid): Promise<void>;
-  /** Two dated rates of one employer that overlap ⇒ ProviderError("VALIDATION"). */
+  /** Two dated rates of one employer that overlap ⇒ ProviderError("CONFLICT"). */
   saveRate(input: SaveInput<WorkRate>): Promise<WorkRate>;
   removeRate(id: Uuid): Promise<void>;
   saveAllowance(input: SaveInput<WorkAllowance>): Promise<WorkAllowance>;

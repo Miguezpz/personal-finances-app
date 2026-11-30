@@ -8,6 +8,7 @@
  * Reading data is allowed in the demo too.
  */
 import { Download, FileArchive, FileSpreadsheet } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -17,9 +18,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useDataProvider } from "@/data/context";
+import { queryKeys } from "@/data/query-keys";
 import { useFinanceSnapshot } from "@/data/useFinanceSnapshot";
 import { ledgerToCsv, snapshotToCsvBundle } from "@/domain/csv";
 import { buildLedger } from "@/domain/ledger";
+import { workToCsvBundle } from "@/domain/work-csv";
 import type { LedgerEntry } from "@/domain/types";
 import { downloadBlob } from "@/lib/download";
 import { useToday } from "@/lib/use-today";
@@ -36,6 +40,8 @@ export function ExportButton({ entries }: Props) {
   const { data: snapshot } = useFinanceSnapshot();
   const names = useCsvNames();
   const today = useToday();
+  const provider = useDataProvider();
+  const queryClient = useQueryClient();
 
   function exportLedger() {
     if (!snapshot) return;
@@ -44,9 +50,18 @@ export function ExportButton({ entries }: Props) {
     toast.success(t("exported"));
   }
 
-  function exportBackup() {
+  async function exportBackup() {
     if (!snapshot) return;
-    const zip = createZip(snapshotToCsvBundle(snapshot, names), new Date());
+    // Spec 016: the private Work section joins the backup where it exists (loaded on demand).
+    const work = provider.capabilities.work
+      ? await queryClient
+          .fetchQuery({ queryKey: queryKeys.work, queryFn: () => provider.work.load() })
+          .catch(() => null)
+      : null;
+    const zip = createZip(
+      { ...snapshotToCsvBundle(snapshot, names), ...(work ? workToCsvBundle(work, today) : {}) },
+      new Date(),
+    );
     downloadBlob(
       `personal-finances-${today}.zip`,
       new Blob([zip as Uint8Array<ArrayBuffer>], { type: "application/zip" }),
@@ -67,7 +82,7 @@ export function ExportButton({ entries }: Props) {
           <FileSpreadsheet aria-hidden="true" />
           {entries ? t("exportFilteredCsv") : t("exportLedgerCsv")}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={exportBackup} data-testid="export-backup-zip">
+        <DropdownMenuItem onSelect={() => void exportBackup()} data-testid="export-backup-zip">
           <FileArchive aria-hidden="true" />
           {t("exportBackupZip")}
         </DropdownMenuItem>

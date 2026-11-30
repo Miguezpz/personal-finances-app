@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { cents } from "@/domain/money";
 import type { Uuid } from "@/domain/types";
-import { workPeriodsToCsv } from "@/domain/work-csv";
+import { workPeriodsToCsv, workToCsvBundle } from "@/domain/work-csv";
 import { EMPTY_WORK_DATA, type WorkData } from "@/domain/work-types";
 import { d } from "../../utils/fixtures";
 
@@ -51,5 +51,21 @@ describe("workPeriodsToCsv", () => {
     expect(row).toBe(
       "pp2,2026-10-08,2026-10-22,2026-10-30,2026-10-30,80:00,time_tracker,4500.00,4760.00,4800.00,-40.00,79:20,40,-260.00,hours_mismatch deposit_mismatch,2026-10-20:economy:unpaid,'=check",
     );
+  });
+});
+
+describe("workToCsvBundle", () => {
+  it("adds one file per Work table to the backup", () => {
+    const bundle = workToCsvBundle(data, d("2026-11-30"));
+    expect(Object.keys(bundle).sort()).toEqual([
+      "work-allowances.csv",
+      "work-employer.csv",
+      "work-pay-periods.csv",
+      "work-payers.csv",
+      "work-rates.csv",
+    ]);
+    expect(bundle["work-rates.csv"]).toContain("Agent,60.00,2025-01-01,,portal,");
+    // No employer yet: only the header.
+    expect(bundle["work-employer.csv"]?.trim().split("\r\n")).toHaveLength(1);
   });
 });

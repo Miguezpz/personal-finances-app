@@ -10,7 +10,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo } from "react";
-import { useFieldArray, useForm, useWatch } from "react-hook-form";
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Money } from "@/components/money/Money";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,8 @@ import {
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { isProviderError } from "@/data/errors";
 import { isIsoDate } from "@/domain/dates";
 import { formatCentsAsInput } from "@/domain/parse";
@@ -184,13 +186,7 @@ export function PeriodDialog({ open, onOpenChange, employer, data, today, period
       toast.success(t("saved"));
       onOpenChange(false);
     } catch (e) {
-      toast.error(
-        isProviderError(e, "CONFLICT")
-          ? t("errors.duplicatePeriod")
-          : isProviderError(e, "VALIDATION")
-            ? t("errors.dayOutOfRange")
-            : t("saveFailed"),
-      );
+      toast.error(isProviderError(e, "CONFLICT") ? t("errors.duplicatePeriod") : t("saveFailed"));
     }
   }
 
@@ -346,10 +342,20 @@ export function PeriodDialog({ open, onOpenChange, employer, data, today, period
                   >
                     <X aria-hidden="true" />
                   </Button>
-                  <label className="col-span-1 flex items-center gap-2 text-sm">
-                    <input type="checkbox" {...form.register(`specialDays.${i}.paid`)} />
-                    {t("specialDayPaid")}
-                  </label>
+                  <div className="col-span-1 flex items-center gap-2 text-sm">
+                    <Controller
+                      control={form.control}
+                      name={`specialDays.${i}.paid`}
+                      render={({ field: paid }) => (
+                        <Switch
+                          id={`sd-paid-${i}`}
+                          checked={paid.value}
+                          onCheckedChange={paid.onChange}
+                        />
+                      )}
+                    />
+                    <label htmlFor={`sd-paid-${i}`}>{t("specialDayPaid")}</label>
+                  </div>
                   {values.specialDays?.[i]?.paid && (
                     <Field className="col-span-2">
                       <FieldLabel htmlFor={`sd-credited-${i}`}>
@@ -395,13 +401,7 @@ export function PeriodDialog({ open, onOpenChange, employer, data, today, period
 
             <Field>
               <FieldLabel htmlFor="work-notes">{t("notes")}</FieldLabel>
-              <textarea
-                id="work-notes"
-                rows={2}
-                maxLength={2000}
-                className="rounded-md border bg-transparent px-2.5 py-1.5 text-sm"
-                {...form.register("notes")}
-              />
+              <Textarea id="work-notes" rows={2} maxLength={2000} {...form.register("notes")} />
             </Field>
           </FieldGroup>
 

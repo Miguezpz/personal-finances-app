@@ -82,3 +82,34 @@ describe("SC-002 · every date falls in exactly one 13–16 day period", () => {
     );
   });
 });
+
+describe("any cut-off days (2–28, pp2 < pp1)", () => {
+  const anyDate = fc
+    .integer({ min: 0, max: daysBetween(d("2020-01-01"), d("2035-12-31")) })
+    .map((n) => addDays(isoDate(2020, 1, 1), n));
+  const anyCuts = fc
+    .integer({ min: 2, max: 27 })
+    .chain((pp2StartDay) =>
+      fc
+        .integer({ min: pp2StartDay + 1, max: 28 })
+        .map((pp1StartDay) => ({ pp1StartDay, pp2StartDay })),
+    );
+
+  it("every date is in exactly one contiguous period of 1–31 days (fits migration 0016)", () => {
+    fc.assert(
+      fc.property(anyDate, anyCuts, (date, cuts) => {
+        const p = periodForDate(date, cuts);
+        const length = daysBetween(p.workStart, p.workEnd) + 1;
+        const next = periodAfter(p, cuts);
+        return (
+          p.workStart <= date &&
+          date <= p.workEnd &&
+          length >= 1 &&
+          length <= 31 &&
+          next.workStart === addDays(p.workEnd, 1) &&
+          next.kind !== p.kind
+        );
+      }),
+    );
+  });
+});

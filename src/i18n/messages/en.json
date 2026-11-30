@@ -1064,6 +1064,9 @@
     "rateSourceLabel": "Source",
     "roleLabel": "Role",
     "validFromHint": "Leave it empty if you don't know it yet: the rate stays \"to be confirmed\".",
-    "perHour": "/h"
+    "perHour": "/h",
+    "confirmRemoveRate": "Remove the rate \"{name}\"? Pay periods that used it are recalculated.",
+    "confirmRemove": "Remove \"{name}\"?",
+    "reviewRates": "Review hourly rates"
   }
 }

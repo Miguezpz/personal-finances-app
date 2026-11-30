@@ -56,3 +56,14 @@
 - [X] T022 Gates locales: `pnpm typecheck && pnpm lint && pnpm test && pnpm check:no-uploads && pnpm check:demo-bundle` y e2e `@demo`. pgTAP, contrato y e2e `@live` en CI.
 - [ ] T023 Push (la migración ya está en la nube desde T008) y revisar CI.
 - [ ] T024 Manual del dueño en la app personal: capturar empleador, tarifas y las 3 quincenas reales; confirmar las marcas esperadas.
+
+## Phase 6: Mejoras tras la revisión (2026-11-30)
+
+- [X] T025 Migración `0016_work_period_length.sql` (aplicada en la nube como `0016`): el periodo acepta 1–31 días, para que funcionen los días de corte configurables (con 28/2 había periodos de 2–26 días que 0015 rechazaba). fast-check con cortes aleatorios y pgTAP 28/2.
+- [X] T026 Errores: `23P01` (traslape de tarifas) se mapea a `CONFLICT`; `RateDialog` valida en el cliente con `findRateOverlap`; `PeriodDialog` ya no muestra "día fuera de rango" para cualquier `VALIDATION`.
+- [X] T027 Borrados: quitar tarifa, pagador o concepto pide confirmación; borrar una quincena tiene "Deshacer" de 6 s (`useDeferredPeriodDelete`).
+- [X] T028 Caché: `queryKeys.work` es la excepción documentada a R17; la query necesita sesión y se borra al cerrar sesión.
+- [X] T029 UI: `Switch` en "Pagado", `Textarea` compartido, uso vs. cupo reactivo y enlace a tarifas cuando hay "Tarifa por confirmar".
+- [X] T030 Respaldo ZIP de Ajustes con `work-*.csv` (`workToCsvBundle`), cargado bajo demanda solo con `capabilities.work`.
+- [X] T031 e2e `@live`: axe en `/work` y `/settings/work` (helper compartido `tests/e2e/axe-audit.ts`), móvil 375 px sin overflow, Deshacer y confirmación de borrado.
+- [ ] T032 Revisión visual en producción con la sesión del dueño (escritorio y móvil, EN y ES).

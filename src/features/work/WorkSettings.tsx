@@ -8,15 +8,24 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Money } from "@/components/money/Money";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageLoadError } from "@/components/data/PageQueryState";
 import { parseIsoDate } from "@/domain/dates";
@@ -59,9 +68,24 @@ export function WorkSettings() {
   const removeRate = useRemoveRate();
   const removePayer = useRemovePayer();
   const removeAllowance = useRemoveAllowance();
-  const removeWith = (remove: (id: WorkRate["id"]) => Promise<void>, id: WorkRate["id"]) => () => {
-    remove(id).catch(() => toast.error(tc("deleteFailed")));
-  };
+  // Removing changes history (a rate recalculates every period that used it): always confirm.
+  const [confirming, setConfirming] = useState<{
+    message: string;
+    run: () => Promise<void>;
+  } | null>(null);
+  const removeWith =
+    (remove: (id: WorkRate["id"]) => Promise<void>, id: WorkRate["id"], message: string) => () =>
+      setConfirming({ message, run: () => remove(id) });
+  async function confirmRemove() {
+    if (!confirming) return;
+    const { run } = confirming;
+    setConfirming(null);
+    try {
+      await run();
+    } catch {
+      toast.error(tc("deleteFailed"));
+    }
+  }
   const data = query.data;
   const employer = data?.employer ?? null;
 
@@ -102,7 +126,11 @@ export function WorkSettings() {
                     key={r.id}
                     name={r.position}
                     onEdit={() => setEditing({ kind: "rate", item: r })}
-                    onRemove={removeWith(removeRate.mutateAsync, r.id)}
+                    onRemove={removeWith(
+                      removeRate.mutateAsync,
+                      r.id,
+                      t("confirmRemoveRate", { name: r.position }),
+                    )}
                   >
                     <Money cents={r.rateCents} />
                     {t("perHour")} · <RateValidity rate={r} />
@@ -121,7 +149,11 @@ export function WorkSettings() {
                     key={p.id}
                     name={p.name}
                     onEdit={() => setEditing({ kind: "payer", item: p })}
-                    onRemove={removeWith(removePayer.mutateAsync, p.id)}
+                    onRemove={removeWith(
+                      removePayer.mutateAsync,
+                      p.id,
+                      t("confirmRemove", { name: p.name }),
+                    )}
                   >
                     {t(`role.${p.role}`)}
                     {p.rfc && ` · ${p.rfc}`}
@@ -140,7 +172,11 @@ export function WorkSettings() {
                     key={a.id}
                     name={a.name}
                     onEdit={() => setEditing({ kind: "allowance", item: a })}
-                    onRemove={removeWith(removeAllowance.mutateAsync, a.id)}
+                    onRemove={removeWith(
+                      removeAllowance.mutateAsync,
+                      a.id,
+                      t("confirmRemove", { name: a.name }),
+                    )}
                   >
                     <Money cents={a.amountCents} /> · {t(`kind.${a.paidWith}`)}
                     {a.frozenFrom && (
@@ -155,6 +191,7 @@ export function WorkSettings() {
                 <RateDialog
                   employerId={employer.id}
                   item={editing.item}
+                  rates={data.rates}
                   onClose={() => setEditing(null)}
                 />
               )}
@@ -176,6 +213,26 @@ export function WorkSettings() {
           )}
         </>
       )}
+      <Dialog open={confirming !== null} onOpenChange={(open) => !open && setConfirming(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("remove")}</DialogTitle>
+            <DialogDescription>{confirming?.message}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirming(null)}>
+              {tc("cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => void confirmRemove()}
+              data-testid="confirm-remove"
+            >
+              {t("remove")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
@@ -293,6 +350,11 @@ function EmployerCard({
   });
   const errors = form.formState.errors;
   const errorText = (key: string | undefined) => (key ? t(`errors.${key}` as WorkKey) : null);
+  const quotas = useWatch({
+    control: form.control,
+    name: ["economyDays", "sickDays", "vacationDays"],
+  });
+  const quotaOf = { economyDays: quotas[0], sickDays: quotas[1], vacationDays: quotas[2] };
 
   async function onSubmit(v: EmployerFormOutput) {
     try {
@@ -342,7 +404,7 @@ function EmployerCard({
       <Input id={`employer-${id}`} inputMode="numeric" {...form.register(id)} />
       {employer && (
         <FieldDescription data-testid={`usage-${kind}`}>
-          {t("usage", { used: usage[kind], quota: String(form.getValues(id)), year })}
+          {t("usage", { used: usage[kind], quota: quotaOf[id], year })}
         </FieldDescription>
       )}
       {errors[id] && <FieldError>{errorText(errors[id]?.message)}</FieldError>}
@@ -389,13 +451,7 @@ function EmployerCard({
             </fieldset>
             <Field>
               <FieldLabel htmlFor="employer-notes">{t("notes")}</FieldLabel>
-              <textarea
-                id="employer-notes"
-                rows={2}
-                maxLength={2000}
-                className="rounded-md border bg-transparent px-2.5 py-1.5 text-sm"
-                {...form.register("notes")}
-              />
+              <Textarea id="employer-notes" rows={2} maxLength={2000} {...form.register("notes")} />
             </Field>
           </FieldGroup>
           <Button

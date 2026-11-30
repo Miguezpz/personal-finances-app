@@ -5,7 +5,15 @@
  * the saved row straight into the cache (no full refetch), so totals update at once (SC-005).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { useCallback, useState } from "react";
+import { toast } from "sonner";
 import { useDataProvider } from "@/data/context";
+import { queryKeys } from "@/data/query-keys";
+import { useSession } from "@/data/session";
+import { UNDO_TOAST_MS } from "@/features/expenses/quick-expense-hooks";
+import { notifyDemoReadOnly, notifyOffline } from "@/lib/demo-notice";
+import { isBrowserOffline } from "@/lib/network";
 import type { DataProvider, SaveInput, SaveWorkPeriodInput } from "@/data/provider";
 import type { Uuid } from "@/domain/types";
 import type {
@@ -17,15 +25,16 @@ import type {
   WorkRate,
 } from "@/domain/work-types";
 
-export const WORK_QUERY_KEY = ["work"] as const;
+const WORK_QUERY_KEY = queryKeys.work;
 
-/** null while loading; `enabled` follows capabilities.work (the demo never asks). */
+/** null while loading; needs a session and capabilities.work (the demo never asks). */
 export function useWork() {
   const provider = useDataProvider();
+  const { data: session } = useSession();
   return useQuery({
     queryKey: WORK_QUERY_KEY,
     queryFn: () => provider.work.load(),
-    enabled: provider.capabilities.work,
+    enabled: provider.capabilities.work && Boolean(session),
   });
 }
 
@@ -105,8 +114,74 @@ export const useSavePeriod = () =>
     (d, period) => ({ ...d, periods: upsert(d.periods, period).sort(byStartDesc) }),
   );
 
-export const useRemovePeriod = () =>
-  useWorkMutation(
-    (p, id: Uuid) => p.work.removePeriod(id),
-    (d, _r, id) => ({ ...d, periods: d.periods.filter((x) => x.id !== id) }),
+// ---------------------------------------------------------------------------
+// Delete a pay period with Undo (spec 009 pattern, like use-deferred-delete.ts): the row hides at
+// once and a 6 s toast offers Undo; the delete is committed when the toast ends or the page is
+// left. Timers live at module level so navigating inside the app doesn't cancel them.
+// ---------------------------------------------------------------------------
+const pendingCommits = new Map<Uuid, () => void>();
+let pagehideBound = false;
+function bindPagehide() {
+  if (pagehideBound || typeof window === "undefined") return;
+  pagehideBound = true;
+  window.addEventListener("pagehide", () => {
+    for (const commit of [...pendingCommits.values()]) commit();
+  });
+}
+
+export function useDeferredPeriodDelete(): {
+  remove: (id: Uuid) => void;
+  hidden: ReadonlySet<Uuid>;
+} {
+  const provider = useDataProvider();
+  const client = useQueryClient();
+  const t = useTranslations("work");
+  const tc = useTranslations("common");
+  const [hidden, setHidden] = useState<ReadonlySet<Uuid>>(new Set());
+  const show = useCallback(
+    (id: Uuid) => setHidden((prev) => new Set([...prev].filter((x) => x !== id))),
+    [],
   );
+
+  const remove = useCallback(
+    (id: Uuid) => {
+      if (!provider.capabilities.canWrite) return notifyDemoReadOnly();
+      if (isBrowserOffline()) return notifyOffline();
+      bindPagehide();
+      setHidden((prev) => new Set([...prev, id]));
+      let done = false;
+      const commit = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        pendingCommits.delete(id);
+        provider.work
+          .removePeriod(id)
+          .then(() =>
+            client.setQueryData<WorkData>(WORK_QUERY_KEY, (d) =>
+              d ? { ...d, periods: d.periods.filter((x) => x.id !== id) } : d,
+            ),
+          )
+          .catch(() => toast.error(tc("deleteFailed")))
+          .finally(() => show(id));
+      };
+      const timer = setTimeout(commit, UNDO_TOAST_MS);
+      pendingCommits.set(id, commit);
+      toast(t("deleted"), {
+        duration: UNDO_TOAST_MS,
+        action: {
+          label: tc("undo"),
+          onClick: () => {
+            done = true;
+            clearTimeout(timer);
+            pendingCommits.delete(id);
+            show(id);
+          },
+        },
+      });
+    },
+    [provider, client, t, tc, show],
+  );
+
+  return { remove, hidden };
+}

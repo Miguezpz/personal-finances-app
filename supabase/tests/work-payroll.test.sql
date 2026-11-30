@@ -80,6 +80,18 @@ select throws_ok($$insert into work_special_days (period_id, day, kind, paid, cr
                    select id, '2026-10-09', 'economy', false, 60 from work_pay_periods$$,
                  '23514', null, 'an unpaid day cannot credit minutes');
 
+-- Spec 016 fix (0016): custom cut-offs (28/2) give short and long periods; both are valid.
+select lives_ok($$select save_work_period(
+    '{"employer_id":"e1600000-0000-0000-0000-000000000001","kind":"pp2","work_start":"2026-12-02",
+      "work_end":"2026-12-27","expected_pay_date":"2026-12-31","recorded_minutes":60,
+      "hours_source":"time_tracker"}', '[]')$$,
+  'a 26-day period (cut-offs 28/2) is accepted');
+select throws_ok($$select save_work_period(
+    '{"employer_id":"e1600000-0000-0000-0000-000000000001","kind":"pp1","work_start":"2027-01-10",
+      "work_end":"2027-01-01","expected_pay_date":"2027-01-15","recorded_minutes":60,
+      "hours_source":"time_tracker"}', '[]')$$,
+  '23514', null, 'a reversed range is rejected');
+
 -- ---------- RLS isolation -----------------------------------------------------------------
 select pg_temp.as_user('b1600000-0000-0000-0000-000000000002');
 select is((select count(*)::int from work_employers), 0, 'intruder sees no employer');

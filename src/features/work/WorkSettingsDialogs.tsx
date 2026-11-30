@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { isProviderError } from "@/data/errors";
 import { formatCentsAsInput } from "@/domain/parse";
+import { findRateOverlap } from "@/domain/payroll";
 import type { Uuid } from "@/domain/types";
 import type { WorkAllowance, WorkPayer, WorkRate } from "@/domain/work-types";
 import { useSaveAllowance, useSavePayer, useSaveRate } from "./hooks";
@@ -96,7 +97,12 @@ function useErrorText() {
 // ---------------------------------------------------------------------------
 // Rate
 // ---------------------------------------------------------------------------
-export function RateDialog({ employerId, item, onClose }: DialogProps<WorkRate>) {
+export function RateDialog({
+  employerId,
+  item,
+  onClose,
+  rates,
+}: DialogProps<WorkRate> & { rates: readonly WorkRate[] }) {
   const t = useTranslations("work");
   const errorText = useErrorText();
   const save = useSaveRate();
@@ -114,21 +120,28 @@ export function RateDialog({ employerId, item, onClose }: DialogProps<WorkRate>)
   const errors = form.formState.errors;
 
   async function onSubmit(v: RateFormOutput) {
+    const rate = {
+      id: item?.id ?? null,
+      employerId,
+      position: v.position,
+      rateCents: v.rate,
+      validFrom: v.validFrom,
+      validTo: v.validTo,
+      source: v.source,
+      notes: v.notes,
+    };
+    // Same rule as the database's exclusion constraint, checked before the round trip.
+    const others = rates.filter((r) => r.id !== item?.id);
+    if (findRateOverlap([...others, { ...rate, id: "candidate" as Uuid }])) {
+      form.setError("validFrom", { message: "rateOverlap" });
+      return;
+    }
     try {
-      await save.mutateAsync({
-        id: item?.id ?? null,
-        employerId,
-        position: v.position,
-        rateCents: v.rate,
-        validFrom: v.validFrom,
-        validTo: v.validTo,
-        source: v.source,
-        notes: v.notes,
-      });
+      await save.mutateAsync(rate);
       toast.success(t("saved"));
       onClose();
     } catch (e) {
-      toast.error(isProviderError(e, "VALIDATION") ? t("errors.rateOverlap") : t("saveFailed"));
+      toast.error(isProviderError(e, "CONFLICT") ? t("errors.rateOverlap") : t("saveFailed"));
     }
   }
 
@@ -164,7 +177,11 @@ export function RateDialog({ employerId, item, onClose }: DialogProps<WorkRate>)
         <Field data-invalid={Boolean(errors.validFrom)}>
           <FieldLabel htmlFor="rate-from">{t("validFrom")}</FieldLabel>
           <Input id="rate-from" type="date" {...form.register("validFrom")} />
-          <FieldDescription>{t("validFromHint")}</FieldDescription>
+          {errors.validFrom ? (
+            <FieldError>{errorText(errors.validFrom.message)}</FieldError>
+          ) : (
+            <FieldDescription>{t("validFromHint")}</FieldDescription>
+          )}
         </Field>
         <Field data-invalid={Boolean(errors.validTo)}>
           <FieldLabel htmlFor="rate-to">{t("validTo")}</FieldLabel>

@@ -8,21 +8,12 @@ import { Download, Plus, Settings } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
 import { PageLoadError } from "@/components/data/PageQueryState";
 import { navIcon } from "@/components/layout/nav-items";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Money } from "@/components/money/Money";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { evaluatePeriod, summarize } from "@/domain/payroll";
@@ -30,30 +21,34 @@ import { workPeriodsToCsv } from "@/domain/work-csv";
 import { periodForDate } from "@/domain/work-periods";
 import type { IsoDate } from "@/domain/types";
 import type { WorkPayPeriod } from "@/domain/work-types";
-import { formatDate, formatMonth } from "@/i18n/format";
+import { formatMonth } from "@/i18n/format";
 import { downloadBlob } from "@/lib/download";
 import { useToday } from "@/lib/use-today";
 import { selectLocale, usePreferences } from "@/store/preferences";
 import { PeriodCard } from "./PeriodCard";
 import { PeriodDialog } from "./PeriodDialog";
-import { useRemovePeriod, useWork, useWorkAvailable } from "./hooks";
+import { useDeferredPeriodDelete, useWork, useWorkAvailable } from "./hooks";
 
 type Editing = { period: WorkPayPeriod | null } | null;
 
 export function WorkPage() {
   const t = useTranslations("work");
-  const tc = useTranslations("common");
   const locale = usePreferences(selectLocale);
   const today = useToday();
   const available = useWorkAvailable();
   const query = useWork();
-  const remove = useRemovePeriod();
+  const { remove, hidden } = useDeferredPeriodDelete();
   const [editing, setEditing] = useState<Editing>(null);
-  const [deleting, setDeleting] = useState<WorkPayPeriod | null>(null);
 
   const data = query.data;
   const employer = data?.employer ?? null;
-  const years = useMemo(() => (data ? summarize(data, today) : []), [data, today]);
+  // Rows waiting for their Undo window are hidden from the list and the totals.
+  const visible = useMemo(
+    () => (data ? { ...data, periods: data.periods.filter((p) => !hidden.has(p.id)) } : null),
+    [data, hidden],
+  );
+  const visiblePeriods = visible?.periods ?? [];
+  const years = useMemo(() => (visible ? summarize(visible, today) : []), [visible, today]);
 
   function exportCsv() {
     if (!data) return;
@@ -61,18 +56,6 @@ export function WorkPage() {
       `work-pay-periods-${today}.csv`,
       new Blob([workPeriodsToCsv(data, today)], { type: "text/csv;charset=utf-8" }),
     );
-  }
-
-  async function confirmDelete() {
-    if (!deleting) return;
-    const target = deleting;
-    setDeleting(null);
-    try {
-      await remove.mutateAsync(target.id);
-      toast.success(t("deleted"));
-    } catch {
-      toast.error(tc("deleteFailed"));
-    }
   }
 
   const header = (
@@ -195,11 +178,11 @@ export function WorkPage() {
             </Card>
           ))}
 
-          {data.periods.length === 0 ? (
+          {visiblePeriods.length === 0 ? (
             <EmptyState icon={navIcon("/work")}>{t("noPeriods")}</EmptyState>
           ) : (
             <ul className="flex flex-col gap-4">
-              {data.periods.map((p) => {
+              {visiblePeriods.map((p) => {
                 const range = periodForDate(p.workStart, employer);
                 return (
                   <li key={p.id}>
@@ -209,7 +192,7 @@ export function WorkPage() {
                       cfdiFrom={range.cfdiFrom}
                       cfdiTo={range.cfdiTo}
                       onEdit={() => setEditing({ period: p })}
-                      onDelete={() => setDeleting(p)}
+                      onDelete={() => remove(p.id)}
                     />
                   </li>
                 );
@@ -228,29 +211,6 @@ export function WorkPage() {
               period={editing.period}
             />
           )}
-
-          <Dialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>{t("deletePeriod")}</DialogTitle>
-                <DialogDescription>
-                  {deleting &&
-                    t("confirmDelete", {
-                      from: formatDate(deleting.workStart, locale, "short"),
-                      to: formatDate(deleting.workEnd, locale, "short"),
-                    })}
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setDeleting(null)}>
-                  {tc("cancel")}
-                </Button>
-                <Button variant="destructive" onClick={() => void confirmDelete()}>
-                  {t("delete")}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
         </>
       )}
     </section>

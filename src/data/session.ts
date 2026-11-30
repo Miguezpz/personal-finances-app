@@ -31,7 +31,10 @@ export function useAuthSync() {
         queryClient.setQueryData<AuthSession | null>(queryKeys.session, session);
         // Signed out (or another user): drop the previous user's data. The snapshot query is
         // disabled without a session, so this doesn't trigger a refetch.
-        if (!session) queryClient.removeQueries({ queryKey: queryKeys.snapshot });
+        if (!session) {
+          queryClient.removeQueries({ queryKey: queryKeys.snapshot });
+          queryClient.removeQueries({ queryKey: queryKeys.work });
+        }
       }),
     [provider, queryClient],
   );

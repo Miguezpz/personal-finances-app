@@ -60,3 +60,69 @@ export function workPeriodsToCsv(data: WorkData, today: IsoDate): string {
       }),
   );
 }
+
+/** Every Work table for the full backup ZIP (Principle I); file names don't clash with csv.ts. */
+export function workToCsvBundle(data: WorkData, today: IsoDate): Record<string, string> {
+  const e = data.employer;
+  return {
+    "work-employer.csv": toCsv(
+      [
+        "name",
+        "client_name",
+        "hired_on",
+        "weekly_hours",
+        "pp1_start_day",
+        "pp2_start_day",
+        "tolerance_mxn",
+        "economy_days_per_year",
+        "sick_days_per_year",
+        "vacation_days_per_year",
+        "notes",
+      ],
+      e
+        ? [
+            [
+              e.name,
+              e.clientName,
+              e.hiredOn,
+              formatHhMm(e.weeklyMinutes),
+              e.pp1StartDay,
+              e.pp2StartDay,
+              money(e.toleranceCents),
+              e.economyDaysPerYear,
+              e.sickDaysPerYear,
+              e.vacationDaysPerYear,
+              e.notes,
+            ],
+          ]
+        : [],
+    ),
+    "work-payers.csv": toCsv(
+      ["name", "rfc", "role"],
+      data.payers.map((p) => [p.name, p.rfc, p.role]),
+    ),
+    "work-rates.csv": toCsv(
+      ["position", "rate_mxn_per_hour", "valid_from", "valid_to", "source", "notes"],
+      data.rates.map((r) => [
+        r.position,
+        money(r.rateCents),
+        r.validFrom,
+        r.validTo,
+        r.source,
+        r.notes,
+      ]),
+    ),
+    "work-allowances.csv": toCsv(
+      ["name", "amount_mxn", "paid_with", "valid_from", "valid_to", "frozen_from"],
+      data.allowances.map((a) => [
+        a.name,
+        money(a.amountCents),
+        a.paidWith,
+        a.validFrom,
+        a.validTo,
+        a.frozenFrom,
+      ]),
+    ),
+    "work-pay-periods.csv": workPeriodsToCsv(data, today),
+  };
+}

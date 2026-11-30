@@ -5,6 +5,7 @@
  * (FR-011–FR-016). Every amount goes through <Money> (privacy mode).
  */
 import { AlertTriangle, CheckCircle2, Clock, Pencil, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Money } from "@/components/money/Money";
 import { Badge } from "@/components/ui/badge";
@@ -99,6 +100,15 @@ export function PeriodCard({ period, evaluation: e, cfdiFrom, cfdiTo, onEdit, on
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <FlagBadges evaluation={e} />
+        {e.flags.includes("rate_unconfirmed") && (
+          <Link
+            href="/settings/work"
+            className="w-fit text-sm text-primary underline-offset-4 hover:underline"
+            data-testid="review-rates"
+          >
+            {t("reviewRates")}
+          </Link>
+        )}
         <dl className="grid gap-x-8 text-sm sm:grid-cols-2">
           <Row label={t("hours")}>{formatHhMm(period.recordedMinutes)}</Row>
           <Row label={t("expected")}>

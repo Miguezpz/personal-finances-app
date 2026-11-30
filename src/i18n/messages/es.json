@@ -1064,6 +1064,9 @@
     "rateSourceLabel": "Fuente",
     "roleLabel": "Rol",
     "validFromHint": "Déjala vacía si aún no la sabes: la tarifa queda \"por confirmar\".",
-    "perHour": "/h"
+    "perHour": "/h",
+    "confirmRemoveRate": "¿Quitar la tarifa \"{name}\"? Las quincenas que la usaban se recalculan.",
+    "confirmRemove": "¿Quitar \"{name}\"?",
+    "reviewRates": "Revisar tarifas por hora"
   }
 }

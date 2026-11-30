@@ -6,4 +6,10 @@ export const queryKeys = {
   snapshot: ["snapshot"] as const,
   fx: ["fx"] as const,
   session: ["session"] as const,
+  /**
+   * Spec 016 (plan D1): the documented exception to R17. The private Work section loads on its own
+   * (only /work and /settings/work need it), so it stays out of the snapshot, Safe-to-Spend and
+   * the ledger. Cleared on sign-out like the snapshot.
+   */
+  work: ["work"] as const,
 } as const;

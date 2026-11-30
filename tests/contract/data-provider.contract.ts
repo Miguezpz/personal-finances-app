@@ -588,7 +588,7 @@ export function runDataProviderContract(
           () => null,
           (e: unknown) => e,
         );
-        expect(overlap).toMatchObject({ code: "VALIDATION" });
+        expect(overlap).toMatchObject({ code: "CONFLICT" });
 
         const period = await w.savePeriod({
           id: null,

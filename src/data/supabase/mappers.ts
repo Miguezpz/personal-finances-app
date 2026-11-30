@@ -370,7 +370,6 @@ function isOffline(): boolean {
 function codeFor(err: RawSupabaseError, status: number | undefined): ProviderErrorCode {
   switch (err.code) {
     case "23514": // check_violation (incl. exact-sum triggers)
-    case "23P01": // exclusion_violation (overlapping work rates, spec 016)
     case "23502": // not_null_violation
     case "22P02": // invalid_text_representation (bad uuid/date)
     case "22007": // invalid_datetime_format
@@ -378,6 +377,7 @@ function codeFor(err: RawSupabaseError, status: number | undefined): ProviderErr
       return "VALIDATION";
     case "23505": // unique_violation (idempotency, rule already used)
     case "23503": // foreign_key_violation (delete with movements, cross references)
+    case "23P01": // exclusion_violation (overlapping work rates, spec 016)
       return "CONFLICT";
     case "P0002": // no_data_found (replace_income)
     case "PGRST116": // .single() with 0 rows
