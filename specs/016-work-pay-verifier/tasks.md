@@ -5,20 +5,20 @@
 **Formato**: `- [ ] T### [P] [USn] descripción con ruta`.
 - Las pruebas de dominio y de esquema se escriben primero y deben fallar.
 - **Hay migración (0015)**: se aplica a la nube antes del push del código que la lee.
-- Docker hace falta para `pnpm db:types`, pgTAP, el contrato `@live` y la e2e `@live`.
+- **Sin Docker** (CLAUDE.md): la migración se aplica directo a Supabase cloud con el MCP y los tipos se generan desde ahí. pgTAP, el contrato `@live` y la e2e `@live` se escriben aquí y los corre CI (que levanta su propio Supabase); nunca contra prod, porque crean usuarios falsos.
 - Repo público: los números de prueba son sintéticos (tarifa $60.00/h); nunca datos reales del dueño.
 
 ## Phase 1: Fundacional (bloquea todo)
 
-- [ ] T001 Línea base: `pnpm typecheck && pnpm lint && pnpm test` en limpio.
-- [ ] T002 `src/domain/work-types.ts`: `PeriodKind` ("pp1" | "pp2"), `WorkFlag`, `SpecialDayKind`, `HoursSource`, `PayerRole`, `RateSource`, entidades `WorkEmployer`, `WorkPayer`, `WorkRate`, `WorkAllowance`, `WorkPayPeriod` (con `specialDays`), `WorkSpecialDay`, `WorkData`, y derivados `WorkPeriodRange`, `PeriodEvaluation`, `WorkSummary`.
-- [ ] T003 [P] `tests/unit/domain/work-time.test.ts` (falla primero) y `src/domain/work-time.ts`: `parseHhMm("91:07") = 5467`, rechaza minutos ≥ 60, negativos, vacíos y texto; acepta más de 99 horas; `formatHhMm(5467) = "91:07"`, `formatHhMm(-40) = "-0:40"`; `roundDiv(n, d)` mitad hacia arriba.
-- [ ] T004 [P] `tests/unit/domain/work-periods.test.ts` (falla primero) y `src/domain/work-periods.ts`:
+- [X] T001 Línea base: `pnpm typecheck && pnpm lint && pnpm test` en limpio.
+- [X] T002 `src/domain/work-types.ts`: `PeriodKind` ("pp1" | "pp2"), `WorkFlag`, `SpecialDayKind`, `HoursSource`, `PayerRole`, `RateSource`, entidades `WorkEmployer`, `WorkPayer`, `WorkRate`, `WorkAllowance`, `WorkPayPeriod` (con `specialDays`), `WorkSpecialDay`, `WorkData`, y derivados `WorkPeriodRange`, `PeriodEvaluation`, `WorkSummary`.
+- [X] T003 [P] `tests/unit/domain/work-time.test.ts` (falla primero) y `src/domain/work-time.ts`: `parseHhMm("73:19") = 4399`, rechaza minutos ≥ 60, negativos, vacíos y texto; acepta más de 99 horas; `formatHhMm(4399) = "73:19"`, `formatHhMm(-40) = "-0:40"`; `roundDiv(n, d)` mitad hacia arriba.
+- [X] T004 [P] `tests/unit/domain/work-periods.test.ts` (falla primero) y `src/domain/work-periods.ts`:
   - `periodForDate(D, cuts)`: días 7, 8, 22, 23 y 31 de diciembre (cambio de año); febrero bisiesto y no bisiesto (13 y 14 días).
   - `expectedPayDate(range)`: día 15 / último del mes con `toPrevFridayIfWeekend` (31/10/2026 → 30/10, 15/11/2026 → 13/11, 30/11/2026 → 30/11).
   - `cfdiLabel(range)`: Periodo 1 → 01–15, Periodo 2 → 16–último.
   - fast-check: para fechas 2020–2035, D ∈ su periodo, duración 13–16 días, el siguiente periodo empieza al día siguiente (SC-002).
-- [ ] T005 `tests/unit/domain/payroll.test.ts` (falla primero) y `src/domain/payroll.ts`:
+- [X] T005 `tests/unit/domain/payroll.test.ts` (falla primero) y `src/domain/payroll.ts`:
   - `validateRates`: traslape de tarifas fechadas ⇒ error; sin `validFrom` se ignora.
   - `rateOn(rates, D)`.
   - `evaluatePeriod(period, data, today)`: los 3 escenarios de la US1 (flags exactos), cruce de tarifas (US2: $4,650.00), día especial pagado (US4: $4,800.00), día económico no pagado, concepto activo vs congelado, "Tarifa por confirmar" (sin tarifa, tarifa sin fecha, cruce sin minutos), "Pago atrasado" y "Por cobrar".
@@ -30,7 +30,7 @@
 
 - [ ] T006 `supabase/migrations/0015_work_payroll.sql`: `btree_gist`; tablas `work_employers`, `work_payers`, `work_rates` (exclusión gist), `work_allowances`, `work_pay_periods`, `work_special_days` con FK compuestas `(user_id, …)`, checks y `on delete cascade` desde `auth.users`; RLS (enable + force, `<tabla>_owner`, revoke anon/public, revoke truncate/references/trigger); RPC `save_work_period` `security invoker` con `grant execute` a `authenticated`.
 - [ ] T007 `supabase/tests/work-payroll.test.sql` (pgTAP): RLS entre dos usuarios, anon sin acceso, exclusión de tarifas, días especiales fuera de rango rechazados, RPC atómico, cascada al borrar el usuario. Agregar las tablas nuevas a `account-deletion.test.sql` si las enumera.
-- [ ] T008 `pnpm db:reset && pnpm db:test && pnpm db:types` (Docker).
+- [ ] T008 Aplicar 0015 a la nube con el MCP (versión = prefijo del archivo), verificar políticas y grants con SQL de solo lectura y regenerar `src/data/supabase/database.types.ts` desde la nube.
 - [ ] T009 `src/data/provider.ts`: `WorkRepository` (`load`, `saveEmployer`, `savePayer`/`removePayer`, `saveRate`/`removeRate`, `saveAllowance`/`removeAllowance`, `savePeriod`/`removePeriod`), `capabilities.work`. Mappers en `src/data/supabase/mappers.ts`; `src/data/supabase/repos/work.ts`; cablear en `src/data/supabase/provider.ts` (`work: true`) y `src/data/mock/provider.ts` (`work: false`, `load` vacío, escrituras `denyWrite`).
 - [ ] T010 `tests/contract/data-provider.contract.ts`: mock (vacío, solo lectura) y Supabase local (guardar empleador, tarifa, quincena con días especiales, editar, borrar; traslape ⇒ `VALIDATION`).
 
@@ -53,6 +53,6 @@
 ## Phase 5: Cierre
 
 - [ ] T021 E2E `tests/e2e/us16-work.spec.ts`: `@live` EN y ES (configurar empleador y tarifa, registrar el escenario (a) y ver ambas marcas; Modo Privacidad oculta montos); `@demo` (sin "Trabajo" en la navegación; `/work` muestra no disponible).
-- [ ] T022 Gates: `pnpm typecheck && pnpm lint && pnpm test && pnpm check:no-uploads && pnpm check:demo-bundle`; contrato y e2e `@live` contra Supabase local.
-- [ ] T023 Aplicar 0015 a la nube (con OK del dueño) y luego push.
+- [ ] T022 Gates locales: `pnpm typecheck && pnpm lint && pnpm test && pnpm check:no-uploads && pnpm check:demo-bundle` y e2e `@demo`. pgTAP, contrato y e2e `@live` en CI.
+- [ ] T023 Push (la migración ya está en la nube desde T008) y revisar CI.
 - [ ] T024 Manual del dueño en la app personal: capturar empleador, tarifas y las 3 quincenas reales; confirmar las marcas esperadas.

@@ -46,7 +46,7 @@ Como dueño, quiero capturar una vez los datos de mi trabajo (contratante, clien
 3. **Given** el historial de tarifas, **When** el dueño agrega una tarifa, **Then** guarda puesto, tarifa por hora, vigencia desde (opcional = "por confirmar"), vigencia hasta (opcional), fuente (oferta de trabajo, portal o CFDI) y notas.
 4. **Given** dos tarifas fechadas que se traslapan, **When** el dueño intenta guardar, **Then** la app lo impide y explica el traslape.
 5. **Given** una quincena que cruza un cambio de tarifa, **When** el dueño la captura, **Then** la app le pide los minutos trabajados antes del cambio y calcula cada tramo con su tarifa.
-6. **Given** un concepto extra (p. ej. apoyo de internet de $500 al mes, se paga con el Periodo 2, congelado desde agosto), **When** se calcula una quincena, **Then** el concepto suma al esperado solo si está vigente, no congelado y corresponde a ese tipo de periodo.
+6. **Given** un concepto extra (p. ej. apoyo de $300 al mes, se paga con el Periodo 2, congelado desde julio), **When** se calcula una quincena, **Then** el concepto suma al esperado solo si está vigente, no congelado y corresponde a ese tipo de periodo.
 
 ---
 
@@ -56,7 +56,7 @@ Como dueño, quiero ver por mes y por año cuánto cobré, cuánto debí cobrar,
 
 **Why this priority**: convierte quincenas sueltas en un reclamo concreto.
 
-**Independent Test**: con las tres quincenas de la US1 en el mismo año y un apoyo de $500 congelado desde agosto, el resumen anual muestra el total cobrado, el esperado, el faltante acumulado y "apoyo no pagado" de $500 por cada mes desde agosto cuya fecha de pago del Periodo 2 ya pasó.
+**Independent Test**: con las tres quincenas de la US1 en el mismo año y un apoyo de $300 congelado desde julio, el resumen anual muestra el total cobrado, el esperado, el faltante acumulado y "apoyo no pagado" de $300 por cada mes desde julio cuya fecha de pago del Periodo 2 ya pasó.
 
 **Acceptance Scenarios**:
 
