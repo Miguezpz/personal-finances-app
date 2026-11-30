@@ -994,7 +994,7 @@
     "frozenOwed": "{name}: {months, plural, one {# month} other {# months}} unpaid",
     "settingsTitle": "Work",
     "settingsDescription": "Your employer, hourly rates and allowances. The pay verifier uses the rate in effect on each day.",
-    "employer": "Job",
+    "employer": "Job details",
     "employerName": "Company",
     "clientName": "Client or campaign",
     "hiredOn": "Start date",

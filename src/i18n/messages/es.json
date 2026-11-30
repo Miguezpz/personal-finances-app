@@ -994,7 +994,7 @@
     "frozenOwed": "{name}: {months, plural, one {# mes} other {# meses}} sin pagar",
     "settingsTitle": "Trabajo",
     "settingsDescription": "Tu empleador, tarifas por hora y conceptos extra. El verificador usa la tarifa vigente de cada día.",
-    "employer": "Trabajo",
+    "employer": "Datos del trabajo",
     "employerName": "Contratante",
     "clientName": "Cliente o campaña",
     "hiredOn": "Fecha de ingreso",

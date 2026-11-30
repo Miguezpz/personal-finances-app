@@ -66,4 +66,4 @@
 - [X] T029 UI: `Switch` en "Pagado", `Textarea` compartido, uso vs. cupo reactivo y enlace a tarifas cuando hay "Tarifa por confirmar".
 - [X] T030 Respaldo ZIP de Ajustes con `work-*.csv` (`workToCsvBundle`), cargado bajo demanda solo con `capabilities.work`.
 - [X] T031 e2e `@live`: axe en `/work` y `/settings/work` (helper compartido `tests/e2e/axe-audit.ts`), móvil 375 px sin overflow, Deshacer y confirmación de borrado.
-- [ ] T032 Revisión visual en producción con la sesión del dueño (escritorio y móvil, EN y ES).
+- [X] T032 Revisión visual en producción con la sesión del dueño (escritorio y móvil, EN y ES): sin errores; la tarjeta del formulario pasa a "Datos del trabajo" / "Job details" para no repetir el título.
