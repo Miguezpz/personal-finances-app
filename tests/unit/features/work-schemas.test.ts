@@ -136,3 +136,34 @@ describe("settings schemas", () => {
     ).toContain("dateOrder");
   });
 });
+
+describe("limits match the database (0015)", () => {
+  it("rejects more than 384:00 hours in a period", () => {
+    expect(messages(periodFormSchema.safeParse(period({ hours: "384:01" })))).toContain(
+      "hoursOutOfRange",
+    );
+    expect(periodFormSchema.parse(period({ hours: "384:00" })).recordedMinutes).toBe(23_040);
+  });
+
+  it("weekly hours 0:01–168:00 and tolerance up to $1,000.00", () => {
+    const employer = {
+      name: "Acme",
+      clientName: "",
+      hiredOn: "",
+      notes: "",
+      weeklyHours: "168:01",
+      pp1StartDay: "23",
+      pp2StartDay: "8",
+      tolerance: "1000.01",
+      economyDays: "3",
+      sickDays: "5",
+      vacationDays: "12",
+    };
+    const errors = messages(employerFormSchema.safeParse(employer));
+    expect(errors).toContain("weeklyHoursOutOfRange");
+    expect(errors).toContain("toleranceTooHigh");
+    expect(messages(employerFormSchema.safeParse({ ...employer, weeklyHours: "0:00" }))).toContain(
+      "weeklyHoursOutOfRange",
+    );
+  });
+});

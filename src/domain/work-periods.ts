@@ -1,7 +1,7 @@
 /**
  * Spec 016 · Pay periods of an hourly job paid twice a month (FR-004–FR-006).
  *
- * With cut-off days P1 = 23 and P2 = 8 (configurable, 1–28, P2 < P1), a worked date D belongs to:
+ * With cut-off days P1 = 23 and P2 = 8 (configurable, 2–28, P2 < P1), a worked date D belongs to:
  *  - P2 ≤ day(D) < P1 → pp2 of D's month: [M-08, M-22], paid on the last day of M;
  *  - day(D) ≥ P1      → pp1 of the next month: [M-23, (M+1)-07], paid on the 15th of M+1;
  *  - day(D) < P2      → pp1 of D's month: [(M−1)-23, M-07], paid on the 15th of M.
@@ -32,6 +32,32 @@ export function assertCutOffDays({ pp1StartDay, pp2StartDay }: CutOffDays): void
 
 const monthKey = (year: number, month: number) => `${year}-${String(month).padStart(2, "0")}`;
 
+/**
+ * Payroll dates printed on the CFDI of a period: 01–15 (pp1) or 16–last day (pp2) of the month it
+ * is paid in. They depend only on the kind and that month, never on the cut-off days.
+ */
+export function cfdiRangeOf(
+  kind: PeriodKind,
+  year: number,
+  month: number,
+): { cfdiFrom: IsoDate; cfdiTo: IsoDate } {
+  return kind === "pp1"
+    ? { cfdiFrom: isoDate(year, month, 1), cfdiTo: isoDate(year, month, 15) }
+    : {
+        cfdiFrom: isoDate(year, month, 16),
+        cfdiTo: isoDate(year, month, daysInMonth(year, month)),
+      };
+}
+
+/** CFDI dates of a stored period (paid in the month of its expected pay date). */
+export function cfdiRangeForPeriod(period: { kind: PeriodKind; expectedPayDate: IsoDate }): {
+  cfdiFrom: IsoDate;
+  cfdiTo: IsoDate;
+} {
+  const { year, month } = parseIsoDate(period.expectedPayDate);
+  return cfdiRangeOf(period.kind, year, month);
+}
+
 /** The period of kind `kind` paid in `year`-`month`. */
 export function periodOfMonth(
   kind: PeriodKind,
@@ -48,8 +74,7 @@ export function periodOfMonth(
       workStart: isoDate(year, month, cuts.pp2StartDay),
       workEnd: isoDate(year, month, cuts.pp1StartDay - 1),
       expectedPayDate: toPrevFridayIfWeekend(isoDate(year, month, last)),
-      cfdiFrom: isoDate(year, month, 16),
-      cfdiTo: isoDate(year, month, last),
+      ...cfdiRangeOf(kind, year, month),
     };
   }
   const prev = parseIsoDate(addMonthsToMonthStart(isoDate(year, month, 1), -1));
@@ -59,8 +84,7 @@ export function periodOfMonth(
     workStart: isoDate(prev.year, prev.month, cuts.pp1StartDay),
     workEnd: isoDate(year, month, cuts.pp2StartDay - 1),
     expectedPayDate: toPrevFridayIfWeekend(isoDate(year, month, 15)),
-    cfdiFrom: isoDate(year, month, 1),
-    cfdiTo: isoDate(year, month, 15),
+    ...cfdiRangeOf(kind, year, month),
   };
 }
 

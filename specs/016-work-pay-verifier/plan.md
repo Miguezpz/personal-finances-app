@@ -26,7 +26,7 @@ Sección privada `/work`: el dueño configura empleador, pagadores, tarifas con 
 - Vitest: dominio (pruebas que fallan primero, tabla de escenarios de la spec), fast-check (SC-002, SC-003), esquemas zod, nav filtrada, paridad i18n.
 - Contrato: `WorkRepository` en mock (vacío y solo lectura) y en Supabase local.
 - pgTAP `supabase/tests/work-payroll.test.sql`: RLS por dueño, sin privilegios para anon, exclusión de tarifas, RPC atómico, borrado de cuenta en cascada.
-- Playwright: `us16-work.spec.ts` `@live` (EN/ES) y `@demo` (la sección no aparece).
+- Playwright: `us20-work-pay-verifier.spec.ts` `@live` (EN/ES) y `@demo` (la sección no aparece); el prefijo us16 ya lo usa pay-calendar.
 
 **Target Platform**: web en Vercel (personal y demo).
 
@@ -50,7 +50,7 @@ Sección privada `/work`: el dueño configura empleador, pagadores, tarifas con 
 ## Decisiones
 
 - **D1 — Query propia, no snapshot**: `provider.work.load()` devuelve `WorkData` (empleador, pagadores, tarifas, conceptos, quincenas con días especiales). Se carga solo en `/work` y `/settings/work`. Mutaciones con `useMutation` + `setQueryData` del resultado (sin refetch completo).
-- **D2 — Capability**: `ProviderCapabilities.work`. `NavItem.requires?: "work"` y `visibleNav(capabilities)` construyen grupos y "Más". `SettingsSection.requires?: "work"` hace lo mismo. `env.isDemo` sigue restringido por lint.
+- **D2 — Capability**: `ProviderCapabilities.work`. `NavItem.requires?: "work"`; `navGroupsFor(capabilities)` y `secondaryNavGroupsFor(capabilities)` construyen la barra lateral y "Más" (la barra inferior del móvil no incluye Trabajo, así que no filtra). `SettingsSection.requires?: "work"` hace lo mismo. `env.isDemo` sigue restringido por lint.
 - **D3 — Redondeo**: `roundDiv(n, d) = floor((2n + d) / (2d))` para n ≥ 0 (mitad hacia arriba). Esperado del tramo = `roundDiv(minutos × tarifaCentavos, 60)`. Horas pagadas = `roundDiv(pagado × 60, tarifa)` minutos.
 - **D4 — Tarifa vigente**: solo tarifas con `validFrom`; vigente en D si `validFrom ≤ D ≤ (validTo ?? ∞)`. Una quincena cruza un cambio si la tarifa de `workStart` ≠ la de `workEnd`: tramo 1 = minutos antes del cambio a la tarifa de inicio, tramo 2 = el resto a la tarifa de fin. Más de un cambio dentro de un periodo, o sin tarifa en un extremo → "Tarifa por confirmar".
 - **D5 — RPC `save_work_period(p_id uuid, p_period jsonb, p_special_days jsonb)`**: inserta o actualiza la quincena y reemplaza sus días especiales en una transacción. Valida que los días caigan en el rango (check en el RPC; los rangos de periodo los calcula el cliente con el dominio).
@@ -93,7 +93,8 @@ src/features/work/
 ├── PeriodCard.tsx              # una quincena con marcas
 ├── PeriodDialog.tsx            # alta/edición con días especiales
 ├── WorkSettings.tsx            # empleador, pagadores, tarifas, conceptos, cupos
-└── FlagBadges.tsx
+├── WorkSettingsDialogs.tsx      # tarifa, pagador, concepto
+└── (FlagBadges vive en PeriodCard.tsx)
 src/app/(app)/work/page.tsx · src/app/(app)/settings/work/page.tsx
 
 src/components/layout/nav-items.ts · AppShell.tsx · MobileNav.tsx   # requires: "work"
@@ -105,7 +106,7 @@ tests/unit/domain/{work-time,work-periods,payroll}.test.ts
 tests/unit/features/work-schemas.test.ts
 tests/unit/components/nav-items.test.ts
 tests/contract/data-provider.contract.ts
-tests/e2e/us16-work.spec.ts · tests/e2e/app-routes.ts
+tests/e2e/us20-work-pay-verifier.spec.ts · tests/e2e/axe-audit.ts (sin `/work` en app-routes.ts)
 ```
 
 **Structure Decision**: mismo patrón de capas que el resto de la app (dominio puro → proveedor → hooks → UI).

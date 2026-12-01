@@ -758,7 +758,8 @@
     },
     "presetsLabel": "Periodos rápidos",
     "search": "Buscar en notas",
-    "searchPlaceholder": "Buscar…"
+    "searchPlaceholder": "Buscar…",
+    "exportWorkFailed": "El respaldo se guardó sin la sección Trabajo porque no se pudo cargar. Inténtalo de nuevo."
   },
   "privacy": {
     "toggle": "Modo privacidad",
@@ -952,7 +953,6 @@
     "hoursBeforeChange": "Horas antes del cambio (HH:MM)",
     "notes": "Notas",
     "expected": "Esperado",
-    "difference": "Diferencia",
     "paidHours": "Horas pagadas",
     "missingMinutes": "Faltan {minutes} min",
     "extraMinutes": "Sobran {minutes} min",
@@ -1059,7 +1059,10 @@
       "invalidRfc": "No es un RFC válido.",
       "rateOverlap": "Esta tarifa se traslapa con otra tarifa fechada.",
       "duplicatePeriod": "Esa quincena ya existe.",
-      "dayOutOfRange": "Los días deben caer dentro de las fechas trabajadas."
+      "dayOutOfRange": "Los días deben caer dentro de las fechas trabajadas.",
+      "hoursOutOfRange": "Máximo 384:00 por quincena.",
+      "weeklyHoursOutOfRange": "Entre 0:01 y 168:00.",
+      "toleranceTooHigh": "Máximo $1,000.00."
     },
     "rateSourceLabel": "Fuente",
     "roleLabel": "Rol",
@@ -1067,6 +1070,9 @@
     "perHour": "/h",
     "confirmRemoveRate": "¿Quitar la tarifa \"{name}\"? Las quincenas que la usaban se recalculan.",
     "confirmRemove": "¿Quitar \"{name}\"?",
-    "reviewRates": "Revisar tarifas por hora"
+    "reviewRates": "Revisar tarifas por hora",
+    "differenceVsCfdi": "Diferencia vs CFDI",
+    "differenceVsDeposit": "Diferencia vs depósito",
+    "shortfallHint": "Faltante: lo recibido (el depósito, o el CFDI mientras no captures el depósito) contra lo esperado, por quincena. Incluye los descuentos que el CFDI no documenta."
   }
 }

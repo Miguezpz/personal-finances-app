@@ -9,7 +9,10 @@ import type { DataProvider, SaveWorkPeriodInput } from "@/data/provider";
 import { cents } from "@/domain/money";
 import type { Uuid } from "@/domain/types";
 import { EMPTY_WORK_DATA, type WorkData, type WorkPayPeriod } from "@/domain/work-types";
+import { UNDO_TOAST_MS } from "@/features/expenses/quick-expense-hooks";
 import { WorkPage } from "@/features/work/WorkPage";
+import { RateDialog } from "@/features/work/WorkSettingsDialogs";
+import { toast } from "sonner";
 import { d } from "../../utils/fixtures";
 import { renderWithProviders } from "../../utils/renderWithProviders";
 
@@ -77,18 +80,26 @@ const data: WorkData = {
   ],
 };
 
-function liveProvider(): DataProvider & { savePeriod: ReturnType<typeof vi.fn> } {
+function liveProvider(): DataProvider & {
+  savePeriod: ReturnType<typeof vi.fn>;
+  removePeriod: ReturnType<typeof vi.fn>;
+  saveRate: ReturnType<typeof vi.fn>;
+} {
   const base = createMockProvider();
   const savePeriod = vi.fn(async (input: SaveWorkPeriodInput): Promise<WorkPayPeriod> => ({
     ...input,
     id: "p2" as Uuid,
     specialDays: input.specialDays.map((s, i) => ({ ...s, id: `s${i}` as Uuid })),
   }));
+  const removePeriod = vi.fn(async () => {});
+  const saveRate = vi.fn();
   return {
     ...base,
     capabilities: { canWrite: true, work: true },
-    work: { ...base.work, load: async () => data, savePeriod },
+    work: { ...base.work, load: async () => data, savePeriod, removePeriod, saveRate },
     savePeriod,
+    removePeriod,
+    saveRate,
   };
 }
 
@@ -131,5 +142,52 @@ describe("WorkPage", () => {
         }),
       ),
     );
+  });
+});
+
+describe("deleting a pay period (Undo)", () => {
+  const undoAction = () => {
+    const action = vi.mocked(toast).mock.calls.at(-1)?.[1]?.action;
+    if (!action || typeof action !== "object" || !("onClick" in action)) throw new Error("no Undo");
+    return () => action.onClick({} as never);
+  };
+
+  it("hides it at once and Undo brings it back without deleting", async () => {
+    const provider = liveProvider();
+    renderWithProviders(<WorkPage />, { provider });
+    fireEvent.click(await screen.findByRole("button", { name: "Delete pay period" }));
+    expect(screen.queryByTestId("work-period")).toBeNull();
+    undoAction()();
+    expect(await screen.findByTestId("work-period")).toBeInTheDocument();
+    expect(provider.removePeriod).not.toHaveBeenCalled();
+  });
+
+  it("deletes it when the Undo window ends", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const provider = liveProvider();
+      renderWithProviders(<WorkPage />, { provider });
+      fireEvent.click(await screen.findByRole("button", { name: "Delete pay period" }));
+      vi.advanceTimersByTime(UNDO_TOAST_MS);
+      await waitFor(() => expect(provider.removePeriod).toHaveBeenCalledWith("p1"));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("RateDialog", () => {
+  it("refuses an overlapping dated rate before calling the server", async () => {
+    const provider = liveProvider();
+    renderWithProviders(
+      <RateDialog employerId={EMP} item={null} rates={data.rates} onClose={() => {}} />,
+      { provider },
+    );
+    fireEvent.change(screen.getByLabelText("Position"), { target: { value: "Agent" } });
+    fireEvent.change(screen.getByLabelText("Rate per hour"), { target: { value: "70" } });
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-06-01" } });
+    fireEvent.click(screen.getByTestId("work-rate-form-save"));
+    expect(await screen.findByText("This rate overlaps another dated rate.")).toBeInTheDocument();
+    expect(provider.saveRate).not.toHaveBeenCalled();
   });
 });

@@ -4,7 +4,7 @@
  */
 import { toCsv } from "./csv";
 import { formatCentsAsInput } from "./parse";
-import { evaluatePeriod } from "./payroll";
+import { evaluatePeriod, shortfallOf } from "./payroll";
 import type { Cents, IsoDate } from "./types";
 import { formatHhMm } from "./work-time";
 import type { WorkData } from "./work-types";
@@ -28,6 +28,7 @@ export function workPeriodsToCsv(data: WorkData, today: IsoDate): string {
       "paid_hours",
       "missing_minutes",
       "deposit_minus_cfdi_mxn",
+      "shortfall_mxn",
       "flags",
       "special_days",
       "notes",
@@ -51,6 +52,7 @@ export function workPeriodsToCsv(data: WorkData, today: IsoDate): string {
           e.paidMinutes === null ? null : formatHhMm(e.paidMinutes),
           e.missingMinutes,
           money(e.depositDiffCents),
+          money(shortfallOf(p, e)),
           e.flags.join(" "),
           p.specialDays
             .map((d) => `${d.day}:${d.kind}:${d.paid ? formatHhMm(d.creditedMinutes) : "unpaid"}`)

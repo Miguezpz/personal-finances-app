@@ -49,7 +49,7 @@ describe("workPeriodsToCsv", () => {
     const [header, row] = workPeriodsToCsv(data, d("2026-11-30")).replace("﻿", "").split("\r\n");
     expect(header?.split(",")).toContain("missing_minutes");
     expect(row).toBe(
-      "pp2,2026-10-08,2026-10-22,2026-10-30,2026-10-30,80:00,time_tracker,4500.00,4760.00,4800.00,-40.00,79:20,40,-260.00,hours_mismatch deposit_mismatch,2026-10-20:economy:unpaid,'=check",
+      "pp2,2026-10-08,2026-10-22,2026-10-30,2026-10-30,80:00,time_tracker,4500.00,4760.00,4800.00,-40.00,79:20,40,-260.00,-300.00,hours_mismatch deposit_mismatch,2026-10-20:economy:unpaid,'=check",
     );
   });
 });

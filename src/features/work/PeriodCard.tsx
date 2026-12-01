@@ -70,9 +70,11 @@ interface Props {
 export function PeriodCard({ period, evaluation: e, cfdiFrom, cfdiTo, onEdit, onDelete }: Props) {
   const t = useTranslations("work");
   const locale = usePreferences(selectLocale);
+  // The end of each range carries the year: history spans several years (spec 016 review).
   const date = (d: IsoDate) => formatDate(d, locale, "short");
+  const dateWithYear = (d: IsoDate) => formatDate(d, locale, "medium");
   const from = date(period.workStart);
-  const to = date(period.workEnd);
+  const to = dateWithYear(period.workEnd);
 
   return (
     <Card data-testid="work-period" data-period-start={period.workStart}>
@@ -86,7 +88,7 @@ export function PeriodCard({ period, evaluation: e, cfdiFrom, cfdiTo, onEdit, on
             {period.actualPayDate && ` · ${t("actualPayDate")}: ${date(period.actualPayDate)}`}
           </p>
           <p className="text-xs text-muted-foreground">
-            {t("cfdiLabel", { from: date(cfdiFrom), to: date(cfdiTo) })}
+            {t("cfdiLabel", { from: date(cfdiFrom), to: dateWithYear(cfdiTo) })}
           </p>
         </div>
         <div className="flex shrink-0 gap-1">
@@ -120,7 +122,11 @@ export function PeriodCard({ period, evaluation: e, cfdiFrom, cfdiTo, onEdit, on
           <Row label={t("cfdiTotal")}>
             {period.cfdiTotalCents === null ? "—" : <Money cents={period.cfdiTotalCents} />}
           </Row>
-          <Row label={t("difference")}>
+          <Row
+            label={
+              period.cfdiTotalCents === null ? t("differenceVsDeposit") : t("differenceVsCfdi")
+            }
+          >
             {e.diffCents === null ? "—" : <Money cents={e.diffCents} signed />}
           </Row>
           <Row label={t("paidHours")}>

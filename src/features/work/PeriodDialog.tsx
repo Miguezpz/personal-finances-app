@@ -9,7 +9,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Money } from "@/components/money/Money";
@@ -28,11 +28,11 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { isProviderError } from "@/data/errors";
-import { isIsoDate } from "@/domain/dates";
+import { addDays, isIsoDate, parseIsoDate } from "@/domain/dates";
 import { formatCentsAsInput } from "@/domain/parse";
 import { evaluatePeriod, rateOn } from "@/domain/payroll";
 import type { IsoDate, Uuid } from "@/domain/types";
-import { periodAfter, periodForDate } from "@/domain/work-periods";
+import { cfdiRangeOf, periodForDate } from "@/domain/work-periods";
 import { formatHhMm } from "@/domain/work-time";
 import {
   SPECIAL_DAY_KINDS,
@@ -59,8 +59,28 @@ interface Props {
   period?: WorkPayPeriod | null;
 }
 
-function rangeOf(date: string, employer: WorkEmployer): WorkPeriodRange | null {
-  return isIsoDate(date) ? periodForDate(date, employer) : null;
+/**
+ * The period a worked date belongs to. While editing, a date inside the stored range keeps the
+ * stored range, so changing the cut-off days later never moves an existing period's dates.
+ */
+function rangeOf(
+  date: string,
+  employer: WorkEmployer,
+  editing: WorkPayPeriod | null | undefined,
+): WorkPeriodRange | null {
+  if (!isIsoDate(date)) return null;
+  if (editing && date >= editing.workStart && date <= editing.workEnd) {
+    const { year, month } = parseIsoDate(editing.expectedPayDate);
+    return {
+      kind: editing.kind,
+      month: editing.expectedPayDate.slice(0, 7),
+      workStart: editing.workStart,
+      workEnd: editing.workEnd,
+      expectedPayDate: editing.expectedPayDate,
+      ...cfdiRangeOf(editing.kind, year, month),
+    };
+  }
+  return periodForDate(date, employer);
 }
 
 function defaultsFor(
@@ -91,7 +111,8 @@ function defaultsFor(
   }
   const latest = data.periods[0];
   const next = latest
-    ? periodAfter(periodForDate(latest.workStart, employer), employer)
+    ? // The day after the latest stored period, so it follows it even if the cut-offs changed.
+      periodForDate(addDays(latest.workEnd, 1), employer)
     : periodForDate(today, employer);
   return {
     workedDate: next.workStart,
@@ -122,7 +143,7 @@ export function PeriodDialog({ open, onOpenChange, employer, data, today, period
   const errors = form.formState.errors;
   const errorText = (key: string | undefined) => (key ? t(`errors.${key}` as WorkKey) : null);
 
-  const range = rangeOf(values.workedDate ?? "", employer);
+  const range = rangeOf(values.workedDate ?? "", employer, period);
   const startRate = range ? rateOn(data.rates, range.workStart) : null;
   const endRate = range ? rateOn(data.rates, range.workEnd) : null;
   const crosses = Boolean(startRate && endRate && startRate.id !== endRate.id);
@@ -131,8 +152,8 @@ export function PeriodDialog({ open, onOpenChange, employer, data, today, period
       form.setValue("crossesRateChange", crosses);
   }, [crosses, form]);
 
-  // Live preview with the same engine the list uses.
-  const preview = useMemo(() => {
+  // Live preview with the same engine the list uses (cheap: recomputed on each render).
+  const preview = (() => {
     if (!range) return null;
     const parsed = periodFormSchema.safeParse({ ...values, crossesRateChange: crosses });
     if (!parsed.success) return null;
@@ -157,10 +178,11 @@ export function PeriodDialog({ open, onOpenChange, employer, data, today, period
       data,
       today,
     );
-  }, [values, range, crosses, data, employer.id, period?.id, today]);
+  })();
 
   async function onSubmit(v: PeriodFormOutput) {
-    const r = periodForDate(v.workedDate, employer);
+    const r = rangeOf(v.workedDate, employer, period);
+    if (!r) return;
     const outside = v.specialDays.find((d) => d.day < r.workStart || d.day > r.workEnd);
     if (outside) {
       form.setError("specialDays", { message: "dayOutOfRange" });
@@ -191,6 +213,7 @@ export function PeriodDialog({ open, onOpenChange, employer, data, today, period
   }
 
   const date = (d: IsoDate) => formatDate(d, locale, "short");
+  const dayLabel = (day: string | undefined) => (isIsoDate(day) ? date(day) : "");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -337,7 +360,9 @@ export function PeriodDialog({ open, onOpenChange, employer, data, today, period
                     type="button"
                     variant="ghost"
                     size="icon"
-                    aria-label={t("removeSpecialDay", { day: values.specialDays?.[i]?.day ?? "" })}
+                    aria-label={t("removeSpecialDay", {
+                      day: dayLabel(values.specialDays?.[i]?.day),
+                    })}
                     onClick={() => specialDays.remove(i)}
                   >
                     <X aria-hidden="true" />
@@ -419,7 +444,9 @@ export function PeriodDialog({ open, onOpenChange, employer, data, today, period
               </div>
               {preview.diffCents !== null && (
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t("difference")}</span>
+                  <span className="text-muted-foreground">
+                    {values.cfdiTotal?.trim() ? t("differenceVsCfdi") : t("differenceVsDeposit")}
+                  </span>
                   <span className="tabular-nums">
                     <Money cents={preview.diffCents} signed />
                   </span>

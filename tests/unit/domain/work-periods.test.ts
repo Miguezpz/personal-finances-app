@@ -2,7 +2,12 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { addDays, daysBetween, isoDate } from "@/domain/dates";
-import { periodAfter, periodForDate, periodOfMonth } from "@/domain/work-periods";
+import {
+  cfdiRangeForPeriod,
+  periodAfter,
+  periodForDate,
+  periodOfMonth,
+} from "@/domain/work-periods";
 import { d } from "../../utils/fixtures";
 
 const range = (date: string) => {
@@ -111,5 +116,16 @@ describe("any cut-off days (2–28, pp2 < pp1)", () => {
         );
       }),
     );
+  });
+});
+
+describe("cfdiRangeForPeriod", () => {
+  it("depends only on the kind and the pay month, not on the cut-off days", () => {
+    const pp1 = periodForDate(d("2026-10-25"), { pp1StartDay: 25, pp2StartDay: 10 });
+    expect(cfdiRangeForPeriod(pp1)).toEqual({ cfdiFrom: "2026-11-01", cfdiTo: "2026-11-15" });
+    expect(cfdiRangeForPeriod({ kind: "pp2", expectedPayDate: d("2028-02-29") })).toEqual({
+      cfdiFrom: "2028-02-16",
+      cfdiTo: "2028-02-29",
+    });
   });
 });

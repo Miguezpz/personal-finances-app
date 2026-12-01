@@ -18,7 +18,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { evaluatePeriod, summarize } from "@/domain/payroll";
 import { workPeriodsToCsv } from "@/domain/work-csv";
-import { periodForDate } from "@/domain/work-periods";
+import { cfdiRangeForPeriod } from "@/domain/work-periods";
 import type { IsoDate } from "@/domain/types";
 import type { WorkPayPeriod } from "@/domain/work-types";
 import { formatMonth } from "@/i18n/format";
@@ -168,6 +168,7 @@ export function WorkPage() {
                     </tbody>
                   </table>
                 </div>
+                <p className="text-xs text-muted-foreground">{t("shortfallHint")}</p>
                 {y.frozenAllowances.map((f) => (
                   <p key={f.allowanceId} className="text-sm" data-testid="frozen-owed">
                     {t("frozenOwed", { name: f.name, months: f.months })}:{" "}
@@ -183,14 +184,14 @@ export function WorkPage() {
           ) : (
             <ul className="flex flex-col gap-4">
               {visiblePeriods.map((p) => {
-                const range = periodForDate(p.workStart, employer);
+                const cfdi = cfdiRangeForPeriod(p);
                 return (
                   <li key={p.id}>
                     <PeriodCard
                       period={p}
                       evaluation={evaluatePeriod(p, data, today)}
-                      cfdiFrom={range.cfdiFrom}
-                      cfdiTo={range.cfdiTo}
+                      cfdiFrom={cfdi.cfdiFrom}
+                      cfdiTo={cfdi.cfdiTo}
                       onEdit={() => setEditing({ period: p })}
                       onDelete={() => remove(p.id)}
                     />

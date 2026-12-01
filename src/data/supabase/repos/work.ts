@@ -125,11 +125,13 @@ export function createWorkRepository(db: AppSupabaseClient): WorkRepository {
         payers: mine(payers).map(toPayer),
         rates: mine(rates)
           .map(toRate)
-          .sort((a, b) => ((a.validFrom ?? "") < (b.validFrom ?? "") ? 1 : -1)),
+          // Newest dated rate first; undated ("to be confirmed") ones last. A total order: ties keep
+          // the id order of the query.
+          .sort((a, b) => (b.validFrom ?? "").localeCompare(a.validFrom ?? "")),
         allowances: mine(allowances).map(toAllowance),
         periods: mine(periods)
           .map((p) => toPeriod(p, days))
-          .sort((a, b) => (a.workStart < b.workStart ? 1 : -1)),
+          .sort((a, b) => b.workStart.localeCompare(a.workStart)),
       };
     },
 

@@ -64,7 +64,7 @@ function useWorkMutation<I, R>(
   });
 }
 
-const byStartDesc = (a: WorkPayPeriod, b: WorkPayPeriod) => (a.workStart < b.workStart ? 1 : -1);
+const byStartDesc = (a: WorkPayPeriod, b: WorkPayPeriod) => b.workStart.localeCompare(a.workStart);
 
 export const useSaveEmployer = () =>
   useWorkMutation(

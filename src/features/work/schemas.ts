@@ -29,6 +29,11 @@ const optionalMoney = z.string().transform((value, ctx) => {
   return parsed as Cents;
 });
 
+/** Same limits as the database checks of 0015, so a save never fails on them (spec 016 review). */
+export const MAX_PERIOD_MINUTES = 384 * 60;
+export const MAX_WEEKLY_MINUTES = 168 * 60;
+export const MAX_TOLERANCE_CENTS = 100_000;
+
 const hhMm = z.string().transform((value, ctx) => {
   const parsed = parseHhMm(value);
   if (parsed === null) {
@@ -94,7 +99,7 @@ export const periodFormSchema = z
   .object({
     /** Any worked date; the period (kind, range, pay date) is derived from it. */
     workedDate: isoDate,
-    hours: hhMm,
+    hours: hhMm.refine((m) => m <= MAX_PERIOD_MINUTES, "hoursOutOfRange"),
     hoursSource: z.enum(["time_tracker", "payroll_portal"]),
     deposited: optionalMoney,
     actualPayDate: optionalDate,
@@ -149,10 +154,10 @@ export const employerFormSchema = z
     clientName: z.string().trim().max(120, "nameTooLong"),
     hiredOn: optionalDate,
     notes: z.string().trim().max(2000, "notesTooLong"),
-    weeklyHours: hhMm,
+    weeklyHours: hhMm.refine((m) => m > 0 && m <= MAX_WEEKLY_MINUTES, "weeklyHoursOutOfRange"),
     pp1StartDay: smallInt(2, 28),
     pp2StartDay: smallInt(2, 28),
-    tolerance: money(),
+    tolerance: money().refine((c) => c <= MAX_TOLERANCE_CENTS, "toleranceTooHigh"),
     economyDays: smallInt(0, 366),
     sickDays: smallInt(0, 366),
     vacationDays: smallInt(0, 366),
@@ -160,9 +165,6 @@ export const employerFormSchema = z
   .superRefine((v, ctx) => {
     if (v.pp2StartDay >= v.pp1StartDay) {
       ctx.addIssue({ code: "custom", path: ["pp2StartDay"], message: "cutOffOrder" });
-    }
-    if (v.weeklyHours <= 0) {
-      ctx.addIssue({ code: "custom", path: ["weeklyHours"], message: "invalidHours" });
     }
   });
 

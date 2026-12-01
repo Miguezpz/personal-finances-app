@@ -758,7 +758,8 @@
     },
     "presetsLabel": "Quick periods",
     "search": "Search notes",
-    "searchPlaceholder": "Search…"
+    "searchPlaceholder": "Search…",
+    "exportWorkFailed": "The backup was saved without the Work section: it couldn't be loaded. Try again."
   },
   "privacy": {
     "toggle": "Privacy mode",
@@ -952,7 +953,6 @@
     "hoursBeforeChange": "Hours before the change (HH:MM)",
     "notes": "Notes",
     "expected": "Expected",
-    "difference": "Difference",
     "paidHours": "Hours paid",
     "missingMinutes": "{minutes} min short",
     "extraMinutes": "{minutes} min over",
@@ -1059,7 +1059,10 @@
       "invalidRfc": "Not a valid RFC.",
       "rateOverlap": "This rate overlaps another dated rate.",
       "duplicatePeriod": "That pay period already exists.",
-      "dayOutOfRange": "Days must fall within the worked dates."
+      "dayOutOfRange": "Days must fall within the worked dates.",
+      "hoursOutOfRange": "At most 384:00 per pay period.",
+      "weeklyHoursOutOfRange": "Between 0:01 and 168:00.",
+      "toleranceTooHigh": "At most $1,000.00."
     },
     "rateSourceLabel": "Source",
     "roleLabel": "Role",
@@ -1067,6 +1070,9 @@
     "perHour": "/h",
     "confirmRemoveRate": "Remove the rate \"{name}\"? Pay periods that used it are recalculated.",
     "confirmRemove": "Remove \"{name}\"?",
-    "reviewRates": "Review hourly rates"
+    "reviewRates": "Review hourly rates",
+    "differenceVsCfdi": "Difference vs CFDI",
+    "differenceVsDeposit": "Difference vs deposit",
+    "shortfallHint": "Shortfall: what you received (the deposit, or the CFDI until you type the deposit) minus what was expected, per pay period. It includes discounts the CFDI doesn't document."
   }
 }

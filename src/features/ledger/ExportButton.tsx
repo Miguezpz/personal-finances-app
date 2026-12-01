@@ -21,13 +21,13 @@ import {
 import { useDataProvider } from "@/data/context";
 import { queryKeys } from "@/data/query-keys";
 import { useFinanceSnapshot } from "@/data/useFinanceSnapshot";
-import { ledgerToCsv, snapshotToCsvBundle } from "@/domain/csv";
+import { ledgerToCsv } from "@/domain/csv";
 import { buildLedger } from "@/domain/ledger";
-import { workToCsvBundle } from "@/domain/work-csv";
 import type { LedgerEntry } from "@/domain/types";
 import { downloadBlob } from "@/lib/download";
 import { useToday } from "@/lib/use-today";
 import { createZip } from "@/lib/zip";
+import { buildBackupFiles } from "./backup";
 import { useCsvNames } from "./hooks";
 
 interface Props {
@@ -53,20 +53,26 @@ export function ExportButton({ entries }: Props) {
   async function exportBackup() {
     if (!snapshot) return;
     // Spec 016: the private Work section joins the backup where it exists (loaded on demand).
-    const work = provider.capabilities.work
-      ? await queryClient
-          .fetchQuery({ queryKey: queryKeys.work, queryFn: () => provider.work.load() })
-          .catch(() => null)
-      : null;
-    const zip = createZip(
-      { ...snapshotToCsvBundle(snapshot, names), ...(work ? workToCsvBundle(work, today) : {}) },
-      new Date(),
-    );
+    const { files, workFailed } = await buildBackupFiles({
+      snapshot,
+      names,
+      today,
+      loadWork: provider.capabilities.work
+        ? () =>
+            queryClient.fetchQuery({
+              queryKey: queryKeys.work,
+              queryFn: () => provider.work.load(),
+            })
+        : null,
+    });
+    const zip = createZip(files, new Date());
     downloadBlob(
       `personal-finances-${today}.zip`,
       new Blob([zip as Uint8Array<ArrayBuffer>], { type: "application/zip" }),
     );
-    toast.success(t("exported"));
+    // Never drop the Work section silently: the backup is still useful, but say what's missing.
+    if (workFailed) toast.warning(t("exportWorkFailed"));
+    else toast.success(t("exported"));
   }
 
   return (

@@ -240,7 +240,7 @@ export function WorkSettings() {
 function RateValidity({ rate }: { rate: WorkRate }) {
   const t = useTranslations("work");
   const locale = usePreferences(selectLocale);
-  const date = (d: IsoDate) => formatDate(d, locale, "short");
+  const date = (d: IsoDate) => formatDate(d, locale, "medium");
   if (!rate.validFrom) return <Badge variant="secondary">{t("toBeConfirmed")}</Badge>;
   return (
     <span>

@@ -36,12 +36,12 @@
 
 ## Phase 3: US1 + US2 — Quincenas y configuración (P1) 🎯 MVP
 
-- [X] T011 [P] `tests/unit/features/work-schemas.test.ts` (falla primero) y `src/features/work/schemas.ts`: quincena (HH:MM, montos con `parseMoneyInput`, fecha real opcional, minutos antes del cambio requeridos solo si cruza), empleador (días de corte 1–28, corte P2 < corte P1), tarifa, concepto, pagador, día especial (dentro del rango).
+- [X] T011 [P] `tests/unit/features/work-schemas.test.ts` (falla primero) y `src/features/work/schemas.ts`: quincena (HH:MM, montos con `parseMoneyInput`, fecha real opcional, minutos antes del cambio requeridos solo si cruza), empleador (días de corte 2–28, corte P2 < corte P1), tarifa, concepto, pagador, día especial (dentro del rango).
 - [X] T012 `src/features/work/hooks.ts`: `useWork()` (query `["work"]`, `enabled` por `capabilities.work`) y mutaciones que actualizan la cache con el resultado.
 - [X] T013 `src/features/work/WorkSettings.tsx` + `src/app/(app)/settings/work/page.tsx`: empleador, pagadores, tarifas (con "por confirmar" y error de traslape), conceptos. `settings-sections.ts` con `requires: "work"` y `SettingsIndex.tsx` filtrando por capability.
 - [X] T014 `src/features/work/PeriodDialog.tsx`: crear a partir de una fecha (propone tipo, rango, fecha esperada y etiqueta del CFDI), captura y edición; pide minutos antes del cambio solo si cruza; "Reintentar" conserva lo capturado.
-- [X] T015 `src/features/work/WorkPage.tsx`, `PeriodCard.tsx`, `FlagBadges.tsx` + `src/app/(app)/work/page.tsx`: lista (más reciente primero) con rango, pago esperado/real, depositado, esperado, diferencia, horas pagadas y marcas; estado vacío sin empleador → Ajustes; "No disponible en el demo" sin capability; eliminar con confirmación.
-- [X] T016 Navegación: `nav-items.ts` (`requires?: "work"`, `visibleNav(capabilities)`), `AppShell.tsx` y `MobileNav.tsx` filtran; `src/proxy.ts` protege `/work`; `tests/unit/components/nav-items.test.ts` y `tests/e2e/app-routes.ts`.
+- [X] T015 `src/features/work/WorkPage.tsx`, `PeriodCard.tsx` (incluye `FlagBadges`) + `src/app/(app)/work/page.tsx`: lista (más reciente primero) con rango, pago esperado/real, depositado, esperado, diferencia, horas pagadas y marcas; estado vacío sin empleador → Ajustes; "No disponible en el demo" sin capability; eliminar con confirmación.
+- [X] T016 Navegación: `nav-items.ts` (`requires?: "work"`, `navGroupsFor`/`secondaryNavGroupsFor`), `AppShell.tsx` filtra (la barra inferior del móvil no incluye Trabajo); `src/proxy.ts` protege `/work`; `tests/unit/components/nav-items.test.ts` y `tests/e2e/app-routes.ts`.
 - [X] T017 i18n `src/i18n/messages/en.json` y `es.json`: `nav.work`, `settings.work*`, namespace `work`. Paridad.
 
 ## Phase 4: US3 + US4 — Acumulados, días especiales y atrasos (P2)
@@ -68,3 +68,14 @@
 - [X] T031 e2e `@live`: axe en `/work` y `/settings/work` (helper compartido `tests/e2e/axe-audit.ts`), móvil 375 px sin overflow, Deshacer y confirmación de borrado.
 - [X] T032 Revisión visual en producción con la sesión del dueño (escritorio y móvil, EN y ES): sin errores; la tarjeta del formulario pasa a "Datos del trabajo" / "Job details" para no repetir el título.
 - [X] T033 Faltante: se calcula con lo recibido (depósito, o CFDI mientras no hay depósito) contra el esperado, por quincena; así incluye los descuentos que el CFDI no documenta (hallado al capturar los datos reales en T024).
+
+## Phase 7: Revisión de código (2026-12-01)
+
+- [X] T034 Fechas con año: las tarjetas y la etiqueta del CFDI llevan el año al final del rango, y las vigencias de tarifas usan fecha completa.
+- [X] T035 Etiquetas: "Diferencia vs CFDI" o "vs depósito" según lo capturado, y una nota bajo los acumulados que explica el faltante.
+- [X] T036 CSV: columna `shortfall_mxn` con el mismo cálculo que el resumen (`shortfallOf` en `payroll.ts`).
+- [X] T037 Al editar, una fecha dentro del rango guardado conserva ese rango; la siguiente quincena empieza el día después de la última guardada; la etiqueta del CFDI sale del tipo y del mes de pago (`cfdiRangeForPeriod`), no de los cortes actuales.
+- [X] T038 Límites del formulario iguales a los de la BD: 384:00 h por quincena, 0:01–168:00 semanales y tolerancia de hasta $1,000.00.
+- [X] T039 Respaldo: `buildBackupFiles` (`src/features/ledger/backup.ts`); si Trabajo no carga, el ZIP sale igual y se avisa.
+- [X] T040 Pruebas: Deshacer y borrado al terminar el tiempo, traslape de tarifas en el formulario, archivos del respaldo con y sin Trabajo.
+- [X] T041 Detalles: orden total en tarifas y quincenas, vista previa sin `useMemo` inútil, fecha legible en "Quitar el día", comentario de cortes 2–28 y documentos de esta spec al día.
