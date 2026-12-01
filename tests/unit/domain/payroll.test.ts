@@ -349,8 +349,10 @@ describe("summarize · US3", () => {
     expect(year?.year).toBe(2026);
     expect(year?.depositedCents).toBe(450_000 + 534_100 + 420_032);
     expect(year?.expectedCents).toBe(480_000 + 540_000 + 420_000 + 60_000);
-    // Shortfall only counts negative differences of periods with a deposit or CFDI.
-    expect(year?.shortfallCents).toBe(-4_000 - 5_900);
+    // Shortfall = what was received (deposit, else CFDI) minus expected, per period, negatives
+    // only: (a) −$300.00 includes the $260.00 the CFDI doesn't document; (b) −$59.00; (c) +$0.32
+    // doesn't offset; (d) has nothing received yet.
+    expect(year?.shortfallCents).toBe(-30_000 - 5_900);
     expect(year?.months.map((m) => [m.month, m.periods])).toEqual([
       ["2026-12", 1],
       ["2026-11", 2],
@@ -360,6 +362,13 @@ describe("summarize · US3", () => {
     expect(year?.frozenAllowances).toEqual([
       { allowanceId: "net", name: "Internet", months: 5, amountCents: 150_000 },
     ]);
+  });
+
+  it("uses the CFDI as received while there is no deposit", () => {
+    const periods = [
+      period("pp2", 2026, 10, { recordedMinutes: 80 * 60, cfdiTotalCents: cents(476_000) }),
+    ];
+    expect(summarize(data({ periods }), TODAY)[0]?.shortfallCents).toBe(-4_000);
   });
 
   it("is empty without periods or frozen allowances", () => {

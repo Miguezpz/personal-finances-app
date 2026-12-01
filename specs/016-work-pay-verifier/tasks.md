@@ -55,7 +55,7 @@
 - [X] T021 E2E `tests/e2e/us20-work-pay-verifier.spec.ts` (el prefijo us16 ya lo usa pay-calendar) + prueba de componente `tests/unit/features/work-page.test.tsx`: `@live` EN y ES (configurar empleador y tarifa, registrar el escenario (a) y ver ambas marcas; Modo Privacidad oculta montos); `@demo` (sin "Trabajo" en la navegación; `/work` muestra no disponible).
 - [X] T022 Gates locales: `pnpm typecheck && pnpm lint && pnpm test && pnpm check:no-uploads && pnpm check:demo-bundle` y e2e `@demo`. pgTAP, contrato y e2e `@live` en CI.
 - [ ] T023 Push (la migración ya está en la nube desde T008) y revisar CI.
-- [ ] T024 Manual del dueño en la app personal: capturar empleador, tarifas y las 3 quincenas reales; confirmar las marcas esperadas.
+- [X] T024 Manual del dueño en la app personal: capturar empleador, tarifas y las 3 quincenas reales; confirmar las marcas esperadas.
 
 ## Phase 6: Mejoras tras la revisión (2026-11-30)
 
@@ -67,3 +67,4 @@
 - [X] T030 Respaldo ZIP de Ajustes con `work-*.csv` (`workToCsvBundle`), cargado bajo demanda solo con `capabilities.work`.
 - [X] T031 e2e `@live`: axe en `/work` y `/settings/work` (helper compartido `tests/e2e/axe-audit.ts`), móvil 375 px sin overflow, Deshacer y confirmación de borrado.
 - [X] T032 Revisión visual en producción con la sesión del dueño (escritorio y móvil, EN y ES): sin errores; la tarjeta del formulario pasa a "Datos del trabajo" / "Job details" para no repetir el título.
+- [X] T033 Faltante: se calcula con lo recibido (depósito, o CFDI mientras no hay depósito) contra el esperado, por quincena; así incluye los descuentos que el CFDI no documenta (hallado al capturar los datos reales en T024).

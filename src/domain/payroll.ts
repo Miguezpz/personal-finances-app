@@ -234,6 +234,16 @@ function frozenDebts(data: WorkData, today: IsoDate): Map<number, FrozenAllowanc
   return byYear;
 }
 
+/**
+ * What reached the owner (the deposit, else the CFDI total while the deposit isn't typed) minus
+ * what was expected. Unlike `diffCents` (CFDI vs expected, i.e. hours), this also counts a
+ * discount the CFDI doesn't document. 0 when either side is unknown.
+ */
+function receivedGap(p: WorkPayPeriod, e: PeriodEvaluation): number {
+  const received = p.depositedCents ?? p.cfdiTotalCents;
+  return received === null || e.expectedCents === null ? 0 : received - e.expectedCents;
+}
+
 /** FR-017: per year (newest first), per month of the expected pay date (newest first). */
 export function summarize(data: WorkData, today: IsoDate): WorkYearSummary[] {
   const months = new Map<string, WorkMonthSummary>();
@@ -251,7 +261,7 @@ export function summarize(data: WorkData, today: IsoDate): WorkYearSummary[] {
       month: key,
       depositedCents: cents(m.depositedCents + (p.depositedCents ?? 0)),
       expectedCents: cents(m.expectedCents + (e.expectedCents ?? 0)),
-      shortfallCents: cents(m.shortfallCents + Math.min(0, e.diffCents ?? 0)),
+      shortfallCents: cents(m.shortfallCents + Math.min(0, receivedGap(p, e))),
       periods: m.periods + 1,
     });
   }

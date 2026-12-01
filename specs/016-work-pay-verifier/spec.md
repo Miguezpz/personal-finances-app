@@ -134,7 +134,7 @@ Como dueño, quiero marcar en cada quincena los días que no trabajé (día econ
 
 **Acumulados**
 
-- **FR-017**: El resumen MUST agrupar por mes de la fecha de pago esperada y por año: cobrado (Σ depositado), esperado (Σ esperado de quincenas con tarifa), faltante (Σ diferencias negativas de quincenas con depósito o CFDI) y, por concepto congelado, el número de meses y el monto no pagado.
+- **FR-017**: El resumen MUST agrupar por mes de la fecha de pago esperada y por año: cobrado (Σ depositado), esperado (Σ esperado de quincenas con tarifa), faltante (Σ por quincena de las diferencias negativas entre lo recibido —el depósito, o el total del CFDI mientras no haya depósito— y el esperado; así incluye los descuentos que el CFDI no documenta) y, por concepto congelado, el número de meses y el monto no pagado.
 - **FR-018**: El contador de un concepto congelado MUST contar cada mes, desde su fecha de congelamiento hasta hoy, cuya fecha de pago esperada del periodo correspondiente ya pasó y esté dentro de su vigencia, aunque la quincena no esté registrada.
 - **FR-019**: La configuración MUST mostrar, por año calendario, los días especiales usados de cada tipo contra su cupo.
 

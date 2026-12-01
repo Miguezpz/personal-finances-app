@@ -176,7 +176,7 @@ export interface FrozenAllowanceDebt {
 export interface WorkTotals {
   depositedCents: Cents;
   expectedCents: Cents;
-  /** Sum of negative differences (≤ 0). */
+  /** Σ per period of min(0, received − expected), received = deposit ?? CFDI (≤ 0). */
   shortfallCents: Cents;
   periods: number;
 }
