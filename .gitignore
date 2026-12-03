@@ -15,6 +15,7 @@ dist/
 .claude/*
 !.claude/skills/
 !.claude/skills/**
+!.claude/launch.json
 
 # Environment variables & secrets
 .env*
