@@ -1,7 +1,7 @@
 /**
- * Spec 003 · FR-003 / FR-004 / FR-039 / SC-001: every text/background pair and every non-text indicator of the
- * palette meets WCAG 2.1 AA in ALL three themes (light, dark, neon). Reads the single source of truth (src/styles/tokens.css), so retouching a
- * color can't silently break contrast. Pairs: specs/_archive/003-ui-refresh/contracts/ui-theme.md §1 "Pares verificados".
+ * Spec 003 · FR-003 / FR-039 / SC-001: every text/background pair and every non-text indicator of the
+ * palette (Neon, the only theme) meets WCAG 2.1 AA. Reads the single source of truth (src/styles/tokens.css), so
+ * retouching a color can't silently break contrast. Pairs: specs/_archive/003-ui-refresh/contracts/ui-theme.md §1 "Pares verificados".
  */
 import { readFileSync } from "node:fs";
 import { resolve as resolvePath } from "node:path";
@@ -25,15 +25,6 @@ function declarations(selector: string): Map<string, string> {
 }
 
 const ROOT = declarations(":root");
-const DARK = declarations(".dark");
-const NEON = declarations(".neon");
-const THEMES = {
-  light: ROOT,
-  // .dark only overrides the semantics; the primitives come from :root.
-  dark: new Map([...ROOT, ...DARK]),
-  // <html class="dark neon">: .neon overrides on top of .dark.
-  neon: new Map([...ROOT, ...DARK, ...NEON]),
-} as const;
 
 /** Resolves a semantic token to HEX: either a HEX literal or one level of var(--brand-*). */
 function resolve(theme: Map<string, string>, token: string): string {
@@ -98,22 +89,12 @@ describe("contrast helper", () => {
   });
 });
 
-describe.each(Object.entries(THEMES))("tokens.css · %s theme", (_name, theme) => {
+describe("tokens.css · neon theme", () => {
   it.each(TEXT_PAIRS)("text %s on %s is ≥ 4.5:1", (fg, bg) => {
-    expect(contrast(resolve(theme, fg), resolve(theme, bg))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(resolve(ROOT, fg), resolve(ROOT, bg))).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(NON_TEXT_PAIRS)("indicator %s on %s is ≥ 3:1", (fg, bg) => {
-    expect(contrast(resolve(theme, fg), resolve(theme, bg))).toBeGreaterThanOrEqual(3);
+    expect(contrast(resolve(ROOT, fg), resolve(ROOT, bg))).toBeGreaterThanOrEqual(3);
   });
-});
-
-describe("FR-004 · emerald is never a text color on light surfaces", () => {
-  it.each(["foreground", "muted-foreground", "primary", "success", "card-foreground"])(
-    "light --%s is not --brand-emerald",
-    (token) => {
-      expect(ROOT.get(`--${token}`)).not.toBe("var(--brand-emerald)");
-      expect(resolve(ROOT, token)).not.toBe(resolve(ROOT, "brand-emerald"));
-    },
-  );
 });

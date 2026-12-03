@@ -8,19 +8,12 @@ import {
   OctagonXIcon,
   Loader2Icon,
 } from "lucide-react";
-import { useMediaQuery } from "@/lib/use-media-query";
-import { resolveTheme, selectTheme, usePreferences } from "@/store/preferences";
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  // Same theme as the app (spec 003, research R4): the stored preference, "system" resolved live.
-  const prefersDark = useMediaQuery("(prefers-color-scheme: dark)");
-  const resolved = resolveTheme(usePreferences(selectTheme), prefersDark);
-  // Sonner only knows light/dark; neon is a dark theme (its colors come from the CSS vars below).
-  const theme = resolved === "neon" ? "dark" : resolved;
-
   return (
     <Sonner
-      theme={theme}
+      // Neon is a dark theme; its colors come from the CSS vars below.
+      theme="dark"
       className="toaster group"
       icons={{
         // The check pops in (FR-033); collapsed by the reduced-motion rule in globals.css.

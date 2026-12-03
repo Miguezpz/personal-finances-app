@@ -22,28 +22,24 @@ export const metadata: Metadata = {
   description: en.common.appDescription,
 };
 
-// Browser UI color: Neon's (the default theme) on the first paint, whatever the OS; once the app runs, applyTheme
-// (src/store/effects.tsx, FR-011) rewrites both metas for the chosen theme ("System" → per-media light/dark color).
-// viewportFit "cover" exposes the safe-area insets.
+// Browser UI color and color scheme of the only theme (Neon, dark). viewportFit "cover" exposes the safe-area insets.
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0A0A0A" },
-    { media: "(prefers-color-scheme: dark)", color: "#0A0A0A" },
-  ],
-  colorScheme: "light dark",
+  themeColor: "#0A0A0A",
+  colorScheme: "dark",
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // lang / data-privacy are corrected before first paint by the inline script (stored prefs).
+    // lang / data-privacy are corrected before first paint by the inline script (stored prefs). `.dark` is permanent:
+    // Neon is the only theme, and a dark one (src/styles/tokens.css).
     <html
       lang="en"
       data-privacy="off"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
     >
       <head>
         <InlineScript html={PREFERENCES_BOOT_SCRIPT} />

@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 /**
- * Apple touch icon (spec 003, FR-010, research R6): the brand monogram in the Neon palette (the default theme, like
+ * Apple touch icon (spec 003, FR-010, research R6): the brand monogram in the Neon palette (the only theme, like
  * the manifest icons): acid-green bars on solid black (iOS doesn't support transparency). No request-time APIs, so it's generated once at build time.
  */
 export const size = { width: 180, height: 180 };

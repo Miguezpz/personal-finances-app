@@ -3,7 +3,7 @@
 /**
  * Read-only demo notice (T134, FR-046/047): always visible while the data provider can't write
  * (the public demo with fictitious data), with a link to the source code for recruiters. Brand colors
- * (bg-primary / text-primary-foreground): lime with near-black text in neon, teal/emerald elsewhere.
+ * (bg-primary / text-primary-foreground): lime with near-black text.
  */
 import { ExternalLink, FlaskConical } from "lucide-react";
 import { useTranslations } from "next-intl";

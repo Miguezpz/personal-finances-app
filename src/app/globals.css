@@ -71,9 +71,6 @@
   }
   html {
     @apply font-sans;
-    color-scheme: light;
-  }
-  html.dark {
     color-scheme: dark;
   }
 }
@@ -107,48 +104,28 @@
   }
 }
 
-/* Skeleton sweep. The middle stop leans toward --nav-active: in light, --muted and --surface-highlight are the same
-   mist, so a muted → surface-highlight gradient would be invisible. */
+/* Skeleton sweep: a faint tint of --primary (the full acid green would be too loud). */
 @utility animate-shimmer {
   background-color: var(--muted);
-  background-image: linear-gradient(
-    90deg,
-    var(--muted) 0%,
-    color-mix(in oklch, var(--surface-highlight), var(--nav-active) 45%) 50%,
-    var(--muted) 100%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s linear infinite;
-}
-
-/* Brief highlight when a balance changes (FR-030): from the nav-active tint back to the block's own background. */
-@keyframes balance-highlight {
-  from {
-    background-color: var(--nav-active);
-  }
-}
-
-@utility animate-balance-highlight {
-  animation: balance-highlight var(--duration-slow) var(--ease-out-quint);
-}
-
-/* Neon: --primary is the full acid green, too loud for a skeleton sweep or a balance flash — use a faint tint. */
-@keyframes balance-highlight-neon {
-  from {
-    background-color: color-mix(in oklch, var(--primary) 25%, var(--surface-highlight));
-  }
-}
-/* Unlayered on purpose: it must win over the @utility rules above (utilities layer). */
-.neon .animate-shimmer {
   background-image: linear-gradient(
     90deg,
     var(--muted) 0%,
     color-mix(in oklch, var(--muted), var(--primary) 12%) 50%,
     var(--muted) 100%
   );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s linear infinite;
 }
-.neon .animate-balance-highlight {
-  animation-name: balance-highlight-neon;
+
+/* Brief highlight when a balance changes (FR-030): from a faint acid tint back to the block's own background. */
+@keyframes balance-highlight {
+  from {
+    background-color: color-mix(in oklch, var(--primary) 25%, var(--surface-highlight));
+  }
+}
+
+@utility animate-balance-highlight {
+  animation: balance-highlight var(--duration-slow) var(--ease-out-quint);
 }
 
 /* Staggered entrance of the dashboard cards (FR-029); `both` keeps a delayed card hidden until its turn. */

@@ -18,10 +18,8 @@ test.describe("Brand identity", () => {
   test("declares the brand icons and a valid web manifest", async ({ page, request }) => {
     await page.goto("/");
     const head = page.locator("head");
-    // The app's own icons (Next metadata); the neon theme — the default — adds its tab icon on top (data-neon-icon).
-    await expect(
-      head.locator('link[rel="icon"][type="image/svg+xml"]:not([data-neon-icon])'),
-    ).toHaveCount(1);
+    // The app's own icons (Next metadata), all in the Neon palette.
+    await expect(head.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveCount(1);
     await expect(head.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
     await expect(head.locator('link[rel="manifest"]')).toHaveCount(1);
 
@@ -34,7 +32,7 @@ test.describe("Brand identity", () => {
       icons: { src: string; sizes: string }[];
     };
     expect(manifest.name).toBe("Personal Finances");
-    expect(manifest.theme_color).toBe("#0A0A0A"); // installed app = Neon, the default theme
+    expect(manifest.theme_color).toBe("#0A0A0A"); // Neon, the only theme
     const sizes = manifest.icons.map((i) => i.sizes);
     expect(sizes).toContain("192x192");
     expect(sizes).toContain("512x512");

@@ -41,7 +41,6 @@ import { NewMenu } from "./NewMenu";
 import { NavIndicator } from "./NavIndicator";
 import { PreferencesSheet } from "./PreferencesSheet";
 import { PrivacyToggle } from "./PrivacyToggle";
-import { ThemeToggle } from "./ThemeToggle";
 
 function NavList({ items, pathname }: { items: readonly NavItem[]; pathname: string }) {
   const t = useTranslations("nav");
@@ -304,7 +303,6 @@ export function AppShell({ children, toolbar }: { children: ReactNode; toolbar?:
           <div className="hidden items-center gap-2 md:flex">
             <LanguageToggle />
             <CurrencyToggle />
-            <ThemeToggle />
           </div>
           <PrivacyToggle />
           {toolbar}

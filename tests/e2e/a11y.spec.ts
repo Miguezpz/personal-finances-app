@@ -8,13 +8,6 @@ import { APP_ROUTES } from "./app-routes";
 import { audit } from "./axe-audit";
 import { expect, openCreate, test } from "./fixtures";
 
-/** Stores a theme before the app boots (the default is Neon; the light audits pin Light explicitly). */
-async function useTheme(page: Page, theme: "light" | "dark" | "neon" | "system") {
-  await page.addInitScript((stored) => {
-    localStorage.setItem("pfa:prefs:v1", JSON.stringify({ state: { theme: stored }, version: 1 }));
-  }, theme);
-}
-
 /** Opens a dialog, sheet or menu by test id; "create:<kind>" uses the app-wide create flow (spec 008). */
 async function openPanel(page: Page, open: string) {
   if (open.startsWith("create:")) {
@@ -35,11 +28,8 @@ async function openPanel(page: Page, open: string) {
   await expect(page.getByRole("dialog")).toBeVisible();
 }
 
+// The app has a single theme (Neon), so each audit runs once.
 test.describe("Accessibility", { tag: "@demo" }, () => {
-  test.beforeEach(async ({ page }) => {
-    await useTheme(page, "light");
-  });
-
   test("every route has no serious or critical axe violations", async ({ page }) => {
     test.setTimeout(120_000);
     for (const route of APP_ROUTES) {
@@ -65,16 +55,11 @@ test.describe("Accessibility", { tag: "@demo" }, () => {
     }
   });
 
-  test("spec 004: icons are decorative and every route passes axe in dark mode too", async ({
-    page,
-  }) => {
+  test("spec 004: icons are decorative", async ({ page }) => {
     test.setTimeout(180_000);
-    await useTheme(page, "system"); // runs after the beforeEach's: the theme follows the emulated OS
-    await page.emulateMedia({ colorScheme: "dark" });
     for (const route of APP_ROUTES) {
       await page.goto(route);
       await expect(page.locator("main [aria-busy='true']")).toHaveCount(0);
-      await audit(page, `${route} (dark)`);
       // FR-016: every icon inside the page content is hidden from assistive technology, so it
       // never changes the accessible name of a button, badge or heading.
       const exposed = await page
@@ -82,47 +67,38 @@ test.describe("Accessibility", { tag: "@demo" }, () => {
         .evaluateAll((svgs) => svgs.map((svg) => svg.outerHTML.slice(0, 120)));
       expect(exposed, `exposed icons on ${route}`).toEqual([]);
     }
-    // The icon picker of the taxonomy editor, in both themes.
-    for (const scheme of ["light", "dark"] as const) {
-      await page.emulateMedia({ colorScheme: scheme });
-      await page.goto("/settings/categories");
-      await page.getByTestId("icon-picker").first().click();
-      await expect(page.getByRole("dialog")).toBeVisible();
-      await audit(page, `icon picker (${scheme})`);
-      await page.keyboard.press("Escape");
-    }
+    // The icon picker of the taxonomy editor.
+    await page.goto("/settings/categories");
+    await page.getByTestId("icon-picker").first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await audit(page, "icon picker");
   });
 
-  test("spec 005: the quick expense row, its ⋯ menu, the section and its dialogs, light and dark", async ({
+  test("spec 005: the quick expense row, its ⋯ menu, the section and its dialogs", async ({
     page,
   }) => {
     test.setTimeout(120_000);
-    for (const scheme of ["light", "dark"] as const) {
-      await useTheme(page, scheme);
-      const where = (what: string) => `${what} (${scheme})`;
+    await page.goto("/dashboard");
+    await expect(page.locator("main [aria-busy='true']")).toHaveCount(0);
+    const expenseDialog = await openCreate(page, "expense");
+    await expect(expenseDialog.getByTestId("quick-expense-bar")).toBeVisible();
+    await expenseDialog.locator('[data-testid^="quick-expense-menu-"]').first().click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await audit(page, "quick expense menu");
 
-      await page.goto("/dashboard");
-      await expect(page.locator("main [aria-busy='true']")).toHaveCount(0);
-      const expenseDialog = await openCreate(page, "expense");
-      await expect(expenseDialog.getByTestId("quick-expense-bar")).toBeVisible();
-      await expenseDialog.locator('[data-testid^="quick-expense-menu-"]').first().click();
-      await expect(page.getByRole("menu")).toBeVisible();
-      await audit(page, where("quick expense menu"));
+    await page.getByRole("menuitem").last().click();
+    await expect(page.locator("#quick-expense-amount")).toBeVisible();
+    await audit(page, "another amount or date dialog");
+    await page.keyboard.press("Escape");
 
-      await page.getByRole("menuitem").last().click();
-      await expect(page.locator("#quick-expense-amount")).toBeVisible();
-      await audit(page, where("another amount or date dialog"));
-      await page.keyboard.press("Escape");
-
-      await page.goto("/settings/quick-expenses");
-      await expect(page.getByTestId("template-row").first()).toBeVisible();
-      await audit(page, where("quick expenses section"));
-      await page.getByTestId("template-menu").first().click();
-      await page.getByTestId("template-edit").click();
-      await expect(page.getByRole("dialog")).toBeVisible();
-      await audit(page, where("quick expense dialog"));
-      await page.keyboard.press("Escape");
-    }
+    await page.goto("/settings/quick-expenses");
+    await expect(page.getByTestId("template-row").first()).toBeVisible();
+    await audit(page, "quick expenses section");
+    await page.getByTestId("template-menu").first().click();
+    await page.getByTestId("template-edit").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await audit(page, "quick expense dialog");
+    await page.keyboard.press("Escape");
   });
 
   test("keyboard: the first Tab offers to skip to the content, which then gets focus", async ({
@@ -149,10 +125,6 @@ test.describe("Accessibility", { tag: "@demo" }, () => {
 // Spec 003 · FR-038 / SC-002: the same audit on a phone viewport (bottom bar, ＋ sheet, More panel, bottom sheets).
 test.describe("Accessibility · mobile", { tag: "@demo" }, () => {
   test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
-  test.beforeEach(async ({ page }) => {
-    await useTheme(page, "light");
-  });
-
   test("every route has no serious or critical axe violations", async ({ page }) => {
     test.setTimeout(120_000);
     for (const route of APP_ROUTES) {
@@ -180,40 +152,3 @@ test.describe("Accessibility · mobile", { tag: "@demo" }, () => {
     }
   });
 });
-
-// Spec 003 · FR-038 / SC-002: the same audit in the dark theme (desktop) — and in neon, the third (dark-based) theme.
-for (const theme of ["dark", "neon"] as const) {
-  test.describe(`Accessibility · ${theme} theme`, { tag: "@demo" }, () => {
-    test.beforeEach(async ({ page }) => {
-      await useTheme(page, theme);
-    });
-
-    test("every route has no serious or critical axe violations", async ({ page }) => {
-      test.setTimeout(120_000);
-      for (const route of APP_ROUTES) {
-        await page.goto(route);
-        await expect(page.locator("main [aria-busy='true']")).toHaveCount(0);
-        expect(
-          await page.evaluate((cls) => document.documentElement.classList.contains(cls), theme),
-        ).toBe(true);
-        await audit(page, `${route} (${theme})`);
-      }
-    });
-
-    test("main dialogs are accessible too", async ({ page }) => {
-      test.setTimeout(60_000);
-      for (const [route, open] of [
-        ["/dashboard", "create:expense"],
-        ["/income", "create:income"],
-        ["/dashboard", "new-menu"],
-        ["/recurring", "add-recurring"],
-        ["/goals", "add-goal"],
-      ] as const) {
-        await page.goto(route);
-        await expect(page.locator("main [aria-busy='true']")).toHaveCount(0);
-        await openPanel(page, open);
-        await audit(page, `${route} ${open} (${theme})`);
-      }
-    });
-  });
-}

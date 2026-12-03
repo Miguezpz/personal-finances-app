@@ -3,28 +3,26 @@
  *
  *   node scripts/generate-favicon.mjs
  *
- * Renders the monogram (ink rounded square + three ascending emerald bars, same design as src/app/icon.svg)
- * with `ImageResponse` from next/og and writes:
+ * Renders the monogram in the Neon palette (black rounded square + three ascending acid-green bars, same design as
+ * src/app/icon.svg) with `ImageResponse` from next/og and writes:
  *   - src/app/favicon.ico              16/32/48 px PNGs in an ICO container (ICO allows embedded PNG)
- *   - public/icons/icon-neon-192.png   manifest icon, Neon palette (black + acid green): Neon is the default theme and
- *   - public/icons/icon-neon-512.png   an installed app's icon is fixed at install time
+ *   - public/icons/icon-neon-192.png   manifest icons
+ *   - public/icons/icon-neon-512.png
  *   - public/icons/icon-neon-maskable-512.png  full-bleed black background, monogram inside the central 80 % safe zone
- * The favicon keeps the green palette: it's the tab icon of the light/dark themes (Neon swaps in its own SVG).
  * Commit the resulting binaries.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createElement as h } from "react";
 import { ImageResponse } from "next/og.js";
 
-/** Palettes: square, frame, bars. */
-const GREEN = { square: "#052E2B", frame: "#0F766E", bars: "#34D399" };
+/** Palette: square, frame, bars. */
 const NEON = { square: "#0A0A0A", frame: "#CEE616", bars: "#CEE616" };
 
 /**
  * The monogram as satori-compatible divs, drawn in a `size` px box.
  * `bleed`: the square fills the canvas with no rounded corners and the bars shrink into the maskable safe zone.
  */
-function monogram(size, { bleed = false, palette = GREEN } = {}) {
+function monogram(size, { bleed = false, palette = NEON } = {}) {
   const tiny = size <= 16;
   // Geometry on a 32-unit grid (matches icon.svg); at 16 px the bars get thicker and the gaps smaller.
   const u = size / 32;
@@ -115,7 +113,7 @@ function ico(images) {
 }
 
 const favicon = await Promise.all(
-  [16, 32, 48].map(async (size) => ({ size, data: await png(size) })),
+  [16, 32, 48].map(async (size) => ({ size, data: await png(size, { palette: NEON }) })),
 );
 writeFileSync("src/app/favicon.ico", ico(favicon));
 

@@ -4,8 +4,7 @@ import en from "@/i18n/messages/en.json";
 /**
  * Web app manifest (spec 003, FR-010, contracts/ui-theme.md §7). One manifest per origin, so its texts come from the
  * default language's dictionary (Principle VI: no hand-written strings).
- * Installed app = Neon (the default theme): icons, toolbar and splash colors. An installed app's icon is fixed at
- * install time, so it can't follow a later theme change; the browser tab icon does (setNeonFavicon).
+ * Installed app = Neon (the only theme): icons, toolbar and splash colors.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
