@@ -28,7 +28,7 @@ import { selectLocale, usePreferences } from "@/store/preferences";
 
 const selectData = (s: FinanceSnapshot) => ({ expenses: s.expenses, accounts: s.accounts });
 
-/** Previous / next quincena (spec 009, FR-019): lives in the Expenses page header. */
+/** Previous / next quincena (spec 009, FR-019): sticky under the app header on the Expenses page. */
 export function PeriodNavigator({
   period,
   onChange,

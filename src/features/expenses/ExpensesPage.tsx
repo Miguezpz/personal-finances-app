@@ -192,12 +192,13 @@ export function ExpensesPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <PageHeader
-        icon={navIcon("/expenses")}
-        title={t("title")}
-        description={t("description")}
-        actions={<PeriodNavigator period={period} onChange={filters.setPeriod} />}
-      />
+      <PageHeader icon={navIcon("/expenses")} title={t("title")} description={t("description")} />
+
+      {/* Sticky under the app header (min-h-14 + the top safe area), so the pay period can be changed while reading
+          a long list. Spans the main column (it cancels main's padding) and sits below the header (z-30). */}
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 -my-3 flex justify-center bg-background/95 px-4 py-2 backdrop-blur sm:justify-end md:-mx-6 md:px-6">
+        <PeriodNavigator period={period} onChange={filters.setPeriod} />
+      </div>
 
       <SpendingByMethod period={period} />
 
