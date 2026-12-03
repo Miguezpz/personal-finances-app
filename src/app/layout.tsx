@@ -22,19 +22,20 @@ export const metadata: Metadata = {
   description: en.common.appDescription,
 };
 
-// Browser UI color and color scheme of the only theme (Neon, dark). viewportFit "cover" exposes the safe-area insets.
+// Browser UI color: Neon dark's (the default) on the first paint; applyTheme (src/store/effects.tsx) rewrites it for
+// Neon light. viewportFit "cover" exposes the safe-area insets.
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: "#0A0A0A",
-  colorScheme: "dark",
+  colorScheme: "dark light",
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // lang / data-privacy are corrected before first paint by the inline script (stored prefs). `.dark` is permanent:
-    // Neon is the only theme, and a dark one (src/styles/tokens.css).
+    // lang / data-privacy / .dark (the theme) are corrected before first paint by the inline script (stored prefs).
+    // `.dark` starts on so the server HTML matches the default theme.
     <html
       lang="en"
       data-privacy="off"

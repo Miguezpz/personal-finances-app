@@ -6,7 +6,7 @@
  * helpers (privacy, display currency); a legend names every series (identity is never color
  * alone) and a table view carries the same numbers.
  *
- * Colors: validated categorical slots 1–3 (--series-1..3 in src/styles/tokens.css, light and dark; research R15).
+ * Colors: validated categorical slots 1–3 (--series-1..3 in src/styles/tokens.css, Neon light and dark; research R15).
  */
 import { useTranslations } from "next-intl";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, XAxis } from "recharts";

@@ -1,6 +1,6 @@
 /**
- * Device preferences (T045, contracts/ui-store.ts): locale, display currency and privacy mode.
- * The app has a single theme (Neon), so there is no theme preference.
+ * Device preferences (T045, contracts/ui-store.ts): locale, display currency, privacy mode and theme
+ * (Neon dark / Neon light).
  * Client state only — server data and FX rates live in TanStack Query.
  *
  * Persistence: localStorage key `pfa:prefs:v1`, `skipHydration` + manual rehydration in
@@ -11,6 +11,9 @@ import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import type { DisplayCurrency, Locale } from "@/domain/types";
 
+/** The two variants of the Neon theme. */
+export type Theme = "dark" | "light";
+
 export interface PreferencesState {
   /** UI language. Default 'en' (Principle VI). */
   locale: Locale;
@@ -18,6 +21,8 @@ export interface PreferencesState {
   displayCurrency: DisplayCurrency;
   /** Masks amounts, balances and chart axes. */
   privacyMode: boolean;
+  /** Neon dark (default) or Neon light. */
+  theme: Theme;
   /**
    * The last account and subcategory used in each form (spec 009, FR-001): identifiers only, never
    * amounts. Validated against the current data before prefilling (features/shared/last-used.ts).
@@ -64,6 +69,8 @@ export interface PreferencesActions {
   setDisplayCurrency(currency: DisplayCurrency): void;
   togglePrivacy(): void;
   setPrivacy(on: boolean): void;
+  setTheme(theme: Theme): void;
+  toggleTheme(): void;
   /** Merges the given fields (a successful save); `undefined` fields are left as they were. */
   setLastUsed(patch: Partial<LastUsed>): void;
   markHydrated(): void;
@@ -72,7 +79,7 @@ export interface PreferencesActions {
 export type PreferencesStore = PreferencesState & PreferencesActions;
 export type PersistedPreferences = Pick<
   PreferencesState,
-  "locale" | "displayCurrency" | "privacyMode" | "lastUsed"
+  "locale" | "displayCurrency" | "privacyMode" | "theme" | "lastUsed"
 >;
 
 export const PREFERENCES_STORAGE_KEY = "pfa:prefs:v1" as const;
@@ -82,6 +89,7 @@ export const DEFAULT_PREFERENCES: PersistedPreferences = {
   locale: "en",
   displayCurrency: "MXN",
   privacyMode: false,
+  theme: "dark",
   lastUsed: EMPTY_LAST_USED,
 };
 
@@ -90,6 +98,7 @@ export const DISPLAY_CURRENCIES: readonly DisplayCurrency[] = ["MXN", "USD", "EU
 export const isLocale = (v: unknown): v is Locale => LOCALES.includes(v as Locale);
 const isCurrency = (v: unknown): v is DisplayCurrency =>
   DISPLAY_CURRENCIES.includes(v as DisplayCurrency);
+export const isTheme = (v: unknown): v is Theme => v === "dark" || v === "light";
 
 /** localStorage that never throws (returns null / ignores writes when unavailable). */
 export const safeLocalStorage: StateStorage = {
@@ -125,6 +134,8 @@ export const usePreferences = create<PreferencesStore>()(
       setDisplayCurrency: (displayCurrency) => set({ displayCurrency }),
       togglePrivacy: () => set((s) => ({ privacyMode: !s.privacyMode })),
       setPrivacy: (privacyMode) => set({ privacyMode }),
+      setTheme: (theme) => set({ theme }),
+      toggleTheme: () => set((s) => ({ theme: s.theme === "dark" ? "light" : "dark" })),
       setLastUsed: (patch) =>
         set((s) => ({
           lastUsed: sanitizeLastUsed({
@@ -143,6 +154,7 @@ export const usePreferences = create<PreferencesStore>()(
         locale: s.locale,
         displayCurrency: s.displayCurrency,
         privacyMode: s.privacyMode,
+        theme: s.theme,
         lastUsed: s.lastUsed,
       }),
       // Never trust stored values blindly (tampering, older versions).
@@ -153,6 +165,8 @@ export const usePreferences = create<PreferencesStore>()(
           ...(isLocale(p.locale) && { locale: p.locale }),
           ...(isCurrency(p.displayCurrency) && { displayCurrency: p.displayCurrency }),
           ...(typeof p.privacyMode === "boolean" && { privacyMode: p.privacyMode }),
+          // Unknown or older values ("neon", "system") keep the default (dark).
+          ...(isTheme(p.theme) && { theme: p.theme }),
           lastUsed: sanitizeLastUsed(p.lastUsed),
         };
       },
@@ -188,6 +202,7 @@ export const selectLocale = (s: PreferencesStore): Locale => s.locale;
 export const selectDisplayCurrency = (s: PreferencesStore): DisplayCurrency => s.displayCurrency;
 export const selectPrivacyMode = (s: PreferencesStore): boolean => s.privacyMode;
 export const selectHydrated = (s: PreferencesStore): boolean => s.hydrated;
+export const selectTheme = (s: PreferencesStore): Theme => s.theme;
 /**
  * true if <Money> must mask: privacy on, or not yet hydrated while the data is real.
  * `holdsRealData` = provider.capabilities.canWrite (the read-only demo serves fictitious data).

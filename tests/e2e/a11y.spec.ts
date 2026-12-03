@@ -8,6 +8,13 @@ import { APP_ROUTES } from "./app-routes";
 import { audit } from "./axe-audit";
 import { expect, openCreate, test } from "./fixtures";
 
+/** Stores a theme before the app boots (the default is Neon dark). */
+async function useTheme(page: Page, theme: "light" | "dark") {
+  await page.addInitScript((stored) => {
+    localStorage.setItem("pfa:prefs:v1", JSON.stringify({ state: { theme: stored }, version: 1 }));
+  }, theme);
+}
+
 /** Opens a dialog, sheet or menu by test id; "create:<kind>" uses the app-wide create flow (spec 008). */
 async function openPanel(page: Page, open: string) {
   if (open.startsWith("create:")) {
@@ -28,7 +35,7 @@ async function openPanel(page: Page, open: string) {
   await expect(page.getByRole("dialog")).toBeVisible();
 }
 
-// The app has a single theme (Neon), so each audit runs once.
+// Neon dark (the default) unless a block stores Neon light.
 test.describe("Accessibility", { tag: "@demo" }, () => {
   test("every route has no serious or critical axe violations", async ({ page }) => {
     test.setTimeout(120_000);
@@ -149,6 +156,41 @@ test.describe("Accessibility · mobile", { tag: "@demo" }, () => {
       await expect(page.locator("main [aria-busy='true']")).toHaveCount(0);
       await openPanel(page, open);
       await audit(page, `${route} ${open} (mobile)`);
+    }
+  });
+});
+
+// The same desktop audit in Neon light.
+test.describe("Accessibility · neon light", { tag: "@demo" }, () => {
+  test.beforeEach(async ({ page }) => {
+    await useTheme(page, "light");
+  });
+
+  test("every route has no serious or critical axe violations", async ({ page }) => {
+    test.setTimeout(120_000);
+    for (const route of APP_ROUTES) {
+      await page.goto(route);
+      await expect(page.locator("main [aria-busy='true']")).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(
+        false,
+      );
+      await audit(page, `${route} (light)`);
+    }
+  });
+
+  test("main dialogs are accessible too", async ({ page }) => {
+    test.setTimeout(60_000);
+    for (const [route, open] of [
+      ["/dashboard", "create:expense"],
+      ["/income", "create:income"],
+      ["/dashboard", "new-menu"],
+      ["/recurring", "add-recurring"],
+      ["/goals", "add-goal"],
+    ] as const) {
+      await page.goto(route);
+      await expect(page.locator("main [aria-busy='true']")).toHaveCount(0);
+      await openPanel(page, open);
+      await audit(page, `${route} ${open} (light)`);
     }
   });
 });

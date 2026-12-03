@@ -18,6 +18,21 @@
         "start"
       ],
       "port": 3000
+    },
+    {
+      "name": "demo",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "NEXT_PUBLIC_DEMO_MODE=true",
+        "NEXT_DIST_DIR=.next-e2e-demo",
+        "pnpm",
+        "exec",
+        "next",
+        "dev",
+        "--port",
+        "3100"
+      ],
+      "port": 3100
     }
   ]
 }

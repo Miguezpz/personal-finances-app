@@ -62,6 +62,12 @@
     "moreTitle": "More",
     "work": "Work"
   },
+  "theme": {
+    "label": "Theme",
+    "toggle": "Light theme",
+    "dark": "Dark",
+    "light": "Light"
+  },
   "auth": {
     "tagline": "Split every paycheck automatically and always know what's safe to spend until your next payday.",
     "signInTitle": "Sign in",

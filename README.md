@@ -69,10 +69,14 @@ Browser (Next.js App Router, all derived values computed client-side)
 
 "Asphalt & Neon" identity ([`specs/_archive/003-ui-refresh`](specs/_archive/003-ui-refresh/spec.md)):
 
-- **One theme, palette in one place.** Near-black `#0A0A0A` with acid lime `#CEE616`, as brand primitives in
-  [`src/styles/tokens.css`](src/styles/tokens.css) mapped to semantic tokens. A unit test reads that file and fails
-  if any text/background pair drops below WCAG AA (4.5:1) or any indicator below 3:1. Tab icon, manifest icons and
-  brand mark all use the same palette.
+- **Neon dark and Neon light, palette in one place.** Dark (default): near-black `#0A0A0A` with acid lime
+  `#CEE616`. Light: warm concrete `#F5F5F0` with white cards, olive `#4D5A00` for buttons and links, and the lime
+  only as a fill with near-black text (main CTA, active nav). All brand primitives live in
+  [`src/styles/tokens.css`](src/styles/tokens.css) mapped to semantic tokens; a unit test reads that file and fails
+  if any text/background pair drops below WCAG AA (4.5:1) or any indicator below 3:1, in both themes.
+- **One-tap theme switch.** Stored with the other device preferences and applied by an inline script before the
+  first paint, so a reload never flashes the wrong theme. Tab icon, manifest icons and brand mark are the same in
+  both themes.
 - **Mobile first.** Bottom bar `Dashboard · Expenses · ＋ · Credit · More` (＋ sits inside the bar and opens a sheet
   with expense, income and quick expenses; More opens a compact tile grid of the other destinations), an icon rail
   on tablets (768–1023 px), forms as bottom sheets with the numeric keyboard, ledger as cards, 44 px touch
@@ -111,14 +115,14 @@ Deploying the two Vercel projects and the Supabase cloud project: [`docs/deploy.
 
 ## Quality gates
 
-| Command                                              | What it checks                                                                                                                                                                                                                           |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm typecheck` · `pnpm lint` · `pnpm format:check` | strict TS, no `any`, Supabase imports only in `src/data/supabase`, no hard-coded UI text, no amounts formatted outside `<Money>`                                                                                                         |
-| `pnpm test`                                          | domain (incl. property-based tests), hooks, i18n parity, theme contrast (WCAG AA, all three themes), performance budgets (Safe-to-Spend < 50 ms and full export < 10 s with 5 years of data)                                             |
-| `pnpm test:contract:local`                           | the same DataProvider contract against the Mock and a local Supabase                                                                                                                                                                     |
-| `pnpm db:test`                                       | pgTAP: RLS isolation between users, exact-sum invariants, account deletion                                                                                                                                                               |
-| `pnpm test:e2e:local`                                | Playwright matrix demo/live × EN/ES: P1 flows, toggles, privacy sweep, read-only demo with zero Supabase requests, cold start/offline, accessibility (axe, desktop/mobile), mobile layout, reduced motion, perceived-performance budgets |
-| `pnpm check:demo-bundle` · `pnpm check:no-uploads`   | demo bundle isolation; no file uploads anywhere                                                                                                                                                                                          |
+| Command                                              | What it checks                                                                                                                                                                                                                                     |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm typecheck` · `pnpm lint` · `pnpm format:check` | strict TS, no `any`, Supabase imports only in `src/data/supabase`, no hard-coded UI text, no amounts formatted outside `<Money>`                                                                                                                   |
+| `pnpm test`                                          | domain (incl. property-based tests), hooks, i18n parity, theme contrast (WCAG AA, all three themes), performance budgets (Safe-to-Spend < 50 ms and full export < 10 s with 5 years of data)                                                       |
+| `pnpm test:contract:local`                           | the same DataProvider contract against the Mock and a local Supabase                                                                                                                                                                               |
+| `pnpm db:test`                                       | pgTAP: RLS isolation between users, exact-sum invariants, account deletion                                                                                                                                                                         |
+| `pnpm test:e2e:local`                                | Playwright matrix demo/live × EN/ES: P1 flows, toggles, privacy sweep, read-only demo with zero Supabase requests, cold start/offline, accessibility (axe, dark/light/mobile), theme, mobile layout, reduced motion, perceived-performance budgets |
+| `pnpm check:demo-bundle` · `pnpm check:no-uploads`   | demo bundle isolation; no file uploads anywhere                                                                                                                                                                                                    |
 
 Local Supabase is used **only** for development and tests; the tests refuse to run against any
 non-local database.

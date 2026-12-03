@@ -62,6 +62,12 @@
     "moreTitle": "Más",
     "work": "Trabajo"
   },
+  "theme": {
+    "label": "Tema",
+    "toggle": "Tema claro",
+    "dark": "Oscuro",
+    "light": "Claro"
+  },
   "auth": {
     "tagline": "Reparte cada quincena automáticamente y sabe siempre cuánto puedes gastar hasta tu próximo día de pago.",
     "signInTitle": "Iniciar sesión",

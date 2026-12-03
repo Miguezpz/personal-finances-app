@@ -43,6 +43,7 @@
   /* Brand semantics (spec 003, contracts/ui-theme.md §2) */
   --color-cta: var(--cta);
   --color-cta-foreground: var(--cta-foreground);
+  --color-cta-edge: var(--cta-edge);
   --color-primary-hover: var(--primary-hover);
   --color-success: var(--success);
   --color-surface-highlight: var(--surface-highlight);
@@ -71,6 +72,9 @@
   }
   html {
     @apply font-sans;
+    color-scheme: light;
+  }
+  html.dark {
     color-scheme: dark;
   }
 }

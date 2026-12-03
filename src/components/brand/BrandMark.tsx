@@ -1,6 +1,6 @@
 /**
  * Brand mark (spec 003, FR-009, research R7): a growth monogram — three ascending acid-green bars on a black
- * rounded square (--mark-surface / --mark-bar). Inline SVG (no request). Decorative: always next to the app name
+ * rounded square (--mark-surface / --mark-bar), the same in Neon dark and light. Inline SVG (no request). Decorative: always next to the app name
  * (visible or sr-only).
  */
 import { cn } from "@/lib/utils";

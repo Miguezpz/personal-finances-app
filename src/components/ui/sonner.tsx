@@ -8,12 +8,14 @@ import {
   OctagonXIcon,
   Loader2Icon,
 } from "lucide-react";
+import { selectTheme, usePreferences } from "@/store/preferences";
 
 const Toaster = ({ ...props }: ToasterProps) => {
+  const theme = usePreferences(selectTheme);
   return (
     <Sonner
-      // Neon is a dark theme; its colors come from the CSS vars below.
-      theme="dark"
+      // Same theme as the app; its colors come from the CSS vars below.
+      theme={theme}
       className="toaster group"
       icons={{
         // The check pops in (FR-033); collapsed by the reduced-motion rule in globals.css.

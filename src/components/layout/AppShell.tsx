@@ -23,6 +23,7 @@ import { useOnboarding } from "@/features/settings/onboarding";
 import { cn } from "@/lib/utils";
 import { useUi } from "@/store/ui";
 import { CurrencyToggle } from "./CurrencyToggle";
+import { ThemeToggle } from "./ThemeToggle";
 import { DemoBanner } from "./DemoBanner";
 import { LanguageToggle } from "./LanguageToggle";
 import { MobileNav } from "./MobileNav";
@@ -303,6 +304,7 @@ export function AppShell({ children, toolbar }: { children: ReactNode; toolbar?:
           <div className="hidden items-center gap-2 md:flex">
             <LanguageToggle />
             <CurrencyToggle />
+            <ThemeToggle />
           </div>
           <PrivacyToggle />
           {toolbar}
