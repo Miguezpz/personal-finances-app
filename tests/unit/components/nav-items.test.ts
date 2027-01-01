@@ -6,15 +6,15 @@ import {
   secondaryNavGroupsFor,
 } from "@/components/layout/nav-items";
 
-const LIVE = { work: true };
-const DEMO = { work: false };
+const LIVE = { work: true, sharedCards: true };
+const DEMO = { work: false, sharedCards: false };
 
 describe("nav-items (spec 008)", () => {
   it("groups the destinations in the agreed order", () => {
     expect(navGroupsFor(LIVE).map((g) => [g.id, g.items.map((i) => i.href)])).toEqual([
       ["main", ["/dashboard", "/expenses", "/income", "/credit"]],
       ["plan", ["/recurring", "/goals"]],
-      ["debts", ["/receivables"]],
+      ["debts", ["/receivables", "/shared-cards"]],
       ["insights", ["/ledger", "/net-worth", "/work"]],
       ["footer", ["/settings"]],
     ]);
@@ -25,6 +25,8 @@ describe("nav-items (spec 008)", () => {
       groups.flatMap((g) => g.items.map((i) => i.href));
     expect(hrefs(navGroupsFor(DEMO))).not.toContain("/work");
     expect(hrefs(secondaryNavGroupsFor(DEMO))).not.toContain("/work");
+    // Spec 018: same for the shared cards section.
+    expect(hrefs(navGroupsFor(DEMO))).not.toContain("/shared-cards");
   });
 
   it("puts Home, Expenses and Credit in the bottom bar", () => {
@@ -35,7 +37,7 @@ describe("nav-items (spec 008)", () => {
     expect(secondaryNavGroupsFor(LIVE).map((g) => [g.id, g.items.map((i) => i.href)])).toEqual([
       ["main", ["/income"]],
       ["plan", ["/recurring", "/goals"]],
-      ["debts", ["/receivables"]],
+      ["debts", ["/receivables", "/shared-cards"]],
       ["insights", ["/ledger", "/net-worth", "/work"]],
       ["footer", ["/settings"]],
     ]);
