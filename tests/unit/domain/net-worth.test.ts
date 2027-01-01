@@ -176,6 +176,30 @@ describe("computeNetWorth", () => {
     });
   });
 
+  it("a loan without a card moves nothing, before or after paying it (spec 017, D6)", () => {
+    const loan = makeReceivable({ cardAccountId: null, total: cents(300_000), termMonths: 1 });
+    const row = makeInstallment({
+      receivableId: loan.id,
+      amount: cents(300_000),
+      cardDueOn: null,
+    });
+    const lent = {
+      ...snapshot,
+      receivables: [...snapshot.receivables, loan],
+      installments: [...snapshot.installments, row],
+    };
+    const paid = {
+      ...lent,
+      installments: [
+        ...snapshot.installments,
+        { ...row, collected: cents(100_000), status: "partial" as const },
+      ],
+    };
+    const asOf = d("2026-11-12");
+    expect(computeNetWorth(lent, asOf)).toEqual(computeNetWorth(snapshot, asOf));
+    expect(computeNetWorth(paid, asOf)).toEqual(computeNetWorth(snapshot, asOf));
+  });
+
   it("is zero for an empty snapshot", () => {
     expect(computeNetWorth(emptySnapshot(), d("2026-11-12"))).toEqual({
       assets: 0,

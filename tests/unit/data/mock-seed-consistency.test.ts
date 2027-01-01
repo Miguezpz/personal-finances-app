@@ -10,7 +10,7 @@ import { buildPayCalendar, periodOfDate } from "@/domain/pay-calendar";
 import { computeSafeToSpend } from "@/domain/safe-to-spend";
 import { isCategoryIconKey } from "@/domain/icons";
 import { isIncomeType } from "@/domain/income-types";
-import { installmentStatusFor } from "@/domain/installments";
+import { applyPayments, installmentStatusFor, receivablesOverview } from "@/domain/installments";
 import { dueOccurrences } from "@/domain/recurring";
 import type { IsoDate } from "@/domain/types";
 
@@ -55,11 +55,26 @@ describe.each(TODAYS)("demo snapshot for %s", (today) => {
       expect(own.reduce((acc, n) => acc + n.amount, 0)).toBe(r.total);
     }
     for (const n of s.installments) {
-      expect(n.dueOn < n.cardDueOn, n.id).toBe(true);
+      if (n.cardDueOn !== null) expect(n.dueOn < n.cardDueOn, n.id).toBe(true);
       expect(n.collected).toBeLessThanOrEqual(n.amount);
       expect(n.status).toBe(installmentStatusFor(n.collected, n.amount));
       if (n.collectedOn !== null) expect(n.collectedOn <= today).toBe(true);
     }
+  });
+
+  it("derives what was collected from the payments, and shows the spec 017 cases", () => {
+    expect(applyPayments(s.installments, s.receivablePayments)).toEqual(s.installments);
+    expect(s.receivablePayments.every((p) => p.paidOn <= today && p.amount > 0)).toBe(true);
+    for (const r of s.receivables) {
+      const paid = s.receivablePayments
+        .filter((p) => p.receivableId === r.id)
+        .reduce((acc, p) => acc + p.amount, 0);
+      expect(paid).toBeLessThanOrEqual(r.total);
+    }
+    expect(s.receivables.some((r) => r.cardAccountId === null)).toBe(true);
+    const view = receivablesOverview(s, today);
+    expect(view.people.some((p) => p.settled.length > 0)).toBe(true);
+    expect(view.people.some((p) => p.payments.length > 1)).toBe(true);
   });
 
   it("every due recurring charge is applied exactly once, and nothing is dated in the future", () => {

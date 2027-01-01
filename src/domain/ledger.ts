@@ -28,7 +28,7 @@ const TYPE_ORDER: Record<LedgerEntryType, number> = {
 const negate = (n: number) => (n === 0 ? 0 : -n) as LedgerEntry["amount"];
 
 export function buildLedger(
-  s: Pick<FinanceSnapshot, "incomes" | "expenses" | "receivables" | "installments">,
+  s: Pick<FinanceSnapshot, "incomes" | "expenses" | "receivables" | "receivablePayments">,
 ): LedgerEntry[] {
   const receivableById = new Map(s.receivables.map((r) => [r.id, r]));
   const entries: LedgerEntry[] = [];
@@ -59,14 +59,14 @@ export function buildLedger(
       isThirdParty: false,
     });
   }
-  for (const n of s.installments) {
-    if (n.collected <= 0) continue;
-    const r = receivableById.get(n.receivableId);
+  // One movement per payment and purchase, on the day it was received (spec 017, FR-004).
+  for (const p of s.receivablePayments) {
+    const r = receivableById.get(p.receivableId);
     entries.push({
-      id: n.id,
+      id: p.id,
       type: "installment_collection",
-      occurredOn: n.collectedOn ?? n.dueOn,
-      amount: n.collected,
+      occurredOn: p.paidOn,
+      amount: p.amount,
       description: r?.description ?? "",
       accountId: r?.cardAccountId ?? null,
       bucket: null,

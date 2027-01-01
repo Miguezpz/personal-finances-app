@@ -298,6 +298,19 @@ export function snapshotToCsvBundle(
         n.status,
       ]),
     ),
+    // Spec 017: what debtors have paid; rows sharing a group_id are one payment.
+    "receivable_payments.csv": toCsv(
+      ["id", "receivable_id", "group_id", "paid_on", "amount_mxn", "note", "created_at"],
+      s.receivablePayments.map((p) => [
+        p.id,
+        p.receivableId,
+        p.groupId,
+        p.paidOn,
+        money(p.amount),
+        p.note,
+        p.createdAt,
+      ]),
+    ),
     "goals.csv": toCsv(
       [
         "id",

@@ -17,17 +17,22 @@ import { createMockProvider } from "@/data/mock/provider";
 import {
   ProviderError,
   type AccountsRepository,
+  type CreateReceivableInput,
   type DataProvider,
   type ExpenseTemplatesRepository,
   type ExpensesRepository,
   type GoalsRepository,
   type NewEntity,
+  type ReceivablesRepository,
   type RecurringRepository,
 } from "@/data/provider";
+import { applyPayments } from "@/domain/installments";
+import { ZERO_CENTS } from "@/domain/money";
 import type {
   Expense,
   ExpenseTemplate,
   FinanceSnapshot,
+  Installment,
   RecurringExpense,
   Uuid,
 } from "@/domain/types";
@@ -51,6 +56,14 @@ export interface MemoryProvider extends DataProvider {
   readonly goals: GoalsRepository & {
     addSavedMove: Mock<GoalsRepository["addSavedMove"]>;
     remove: Mock<GoalsRepository["remove"]>;
+  };
+  readonly receivables: ReceivablesRepository & {
+    createDebtor: Mock<ReceivablesRepository["createDebtor"]>;
+    create: Mock<ReceivablesRepository["create"]>;
+    update: Mock<ReceivablesRepository["update"]>;
+    addPayments: Mock<ReceivablesRepository["addPayments"]>;
+    removePaymentGroup: Mock<ReceivablesRepository["removePaymentGroup"]>;
+    remove: Mock<ReceivablesRepository["remove"]>;
   };
   readonly expenseTemplates: {
     list: Templates["list"];
@@ -179,6 +192,98 @@ export function createMemoryProvider(initial: FinanceSnapshot): MemoryProvider {
     return row;
   });
 
+  // Spec 017: purchases and payments, with the database's rules (all or nothing, no overpayment).
+  const withCalendar = (s: FinanceSnapshot): FinanceSnapshot => ({
+    ...s,
+    installments: applyPayments(s.installments, s.receivablePayments),
+  });
+  const assertWithinTotals = (s: FinanceSnapshot) => {
+    for (const r of s.receivables) {
+      const paid = s.receivablePayments.reduce(
+        (sum, p) => (p.receivableId === r.id ? sum + p.amount : sum),
+        0,
+      );
+      if (paid > r.total) throw new ProviderError("VALIDATION", "payments exceed the total");
+    }
+  };
+  const calendarRows = (
+    receivableId: Uuid,
+    installments: CreateReceivableInput["installments"],
+  ): Installment[] =>
+    installments.map((i) => ({
+      ...i,
+      id: newId(),
+      receivableId,
+      collected: ZERO_CENTS,
+      collectedOn: null,
+      status: "pending",
+    }));
+  const receivables: ReceivablesRepository = {
+    listDebtors: async () => [...state.snapshot.debtors],
+    list: async () => ({
+      receivables: [...state.snapshot.receivables],
+      installments: [...state.snapshot.installments],
+      payments: [...state.snapshot.receivablePayments],
+    }),
+    createDebtor: vi.fn<ReceivablesRepository["createDebtor"]>(async (input) => {
+      const row = { ...input, id: newId() };
+      state.snapshot = { ...state.snapshot, debtors: [...state.snapshot.debtors, row] };
+      return row;
+    }),
+    create: vi.fn<ReceivablesRepository["create"]>(async ({ receivable, installments }) => {
+      const row = { ...receivable, id: newId() };
+      const s = state.snapshot;
+      state.snapshot = {
+        ...s,
+        receivables: [...s.receivables, row],
+        installments: [...s.installments, ...calendarRows(row.id, installments)],
+      };
+      return row;
+    }),
+    update: vi.fn<ReceivablesRepository["update"]>(async (id, { receivable, installments }) => {
+      const s = state.snapshot;
+      if (!s.receivables.some((r) => r.id === id)) {
+        throw new ProviderError("NOT_FOUND", `receivable ${id} does not exist`);
+      }
+      const row = { ...receivable, id };
+      const next = {
+        ...s,
+        receivables: s.receivables.map((r) => (r.id === id ? row : r)),
+        installments: [
+          ...s.installments.filter((i) => i.receivableId !== id),
+          ...calendarRows(id, installments),
+        ],
+      };
+      assertWithinTotals(next);
+      state.snapshot = withCalendar(next);
+      return row;
+    }),
+    addPayments: vi.fn<ReceivablesRepository["addPayments"]>(async (inputs) => {
+      const rows = inputs.map((p) => ({ ...p, id: newId(), createdAt: new Date().toISOString() }));
+      const s = state.snapshot;
+      const next = { ...s, receivablePayments: [...s.receivablePayments, ...rows] };
+      assertWithinTotals(next);
+      state.snapshot = withCalendar(next);
+      return rows;
+    }),
+    removePaymentGroup: vi.fn<ReceivablesRepository["removePaymentGroup"]>(async (groupId) => {
+      const s = state.snapshot;
+      state.snapshot = withCalendar({
+        ...s,
+        receivablePayments: s.receivablePayments.filter((p) => p.groupId !== groupId),
+      });
+    }),
+    remove: vi.fn<ReceivablesRepository["remove"]>(async (id) => {
+      const s = state.snapshot;
+      state.snapshot = {
+        ...s,
+        receivables: s.receivables.filter((r) => r.id !== id),
+        installments: s.installments.filter((i) => i.receivableId !== id),
+        receivablePayments: s.receivablePayments.filter((p) => p.receivableId !== id),
+      };
+    }),
+  };
+
   // Spec 014: assign / return Saved over the snapshot.
   const addSavedMove = vi.fn<GoalsRepository["addSavedMove"]>(async (input) => {
     const row = { ...input, id: newId() };
@@ -219,6 +324,7 @@ export function createMemoryProvider(initial: FinanceSnapshot): MemoryProvider {
     recurring: { ...base.recurring, create },
     accounts: { ...base.accounts, update: updateAccount },
     goals: { ...base.goals, addSavedMove, remove: removeGoal },
+    receivables: receivables as MemoryProvider["receivables"],
     expenseTemplates,
     loadSnapshot: vi.fn(async () => state.snapshot),
     holdRecurringCreate: () => holdOpen((p) => (hold = p)),

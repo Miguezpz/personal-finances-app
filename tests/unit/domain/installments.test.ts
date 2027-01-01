@@ -7,14 +7,27 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { cents } from "@/domain/money";
 import {
+  applyPayments,
   buildCollectionSchedule,
+  buildLoanSchedule,
+  isOverdue,
+  receivablesOverview,
+  splitPayment,
   COLLECTION_ALERT_WINDOW_DAYS,
   collectionAlerts,
   debtorBalance,
   splitInstallments,
 } from "@/domain/installments";
 import { cardStatus } from "@/domain/credit";
-import { d, makeCard, makeInstallment, makeReceivable, testId } from "../../utils/fixtures";
+import type { Installment, Receivable } from "@/domain/types";
+import {
+  d,
+  makeCard,
+  makeInstallment,
+  makePayment,
+  makeReceivable,
+  testId,
+} from "../../utils/fixtures";
 
 // Cut-off on the 10th, payment due 20 days later.
 const card = makeCard({ cutOffDay: 10, paymentDueOffsetDays: 20 });
@@ -208,5 +221,211 @@ describe("collectionAlerts (FR-025)", () => {
       ["2026-11-17", 7, 200_000],
     ]);
     expect(alerts.every((a) => a.debtorId === ana)).toBe(true);
+  });
+});
+
+/** N installments of the same amount, monthly from January 2027, for one purchase. */
+const monthly = (receivable: Receivable, n: number, amount = 200_000, day = "15"): Installment[] =>
+  Array.from({ length: n }, (_, k) =>
+    makeInstallment({
+      receivableId: receivable.id,
+      seq: k + 1,
+      dueOn: d(`2027-${String(k + 1).padStart(2, "0")}-${day}`),
+      amount: cents(amount),
+    }),
+  );
+
+describe("applyPayments", () => {
+  const r = makeReceivable();
+  const rows = monthly(r, 6);
+  const pay = (amount: number, paidOn: string) =>
+    makePayment({ receivableId: r.id, amount: cents(amount), paidOn: d(paidOn) });
+
+  it("two small payments stay on the first installment", () => {
+    const out = applyPayments(rows, [pay(50_000, "2027-01-03"), pay(70_000, "2027-01-09")]);
+    expect(out[0]).toMatchObject({
+      collected: 120_000,
+      collectedOn: "2027-01-09",
+      status: "partial",
+    });
+    expect(out[1]).toMatchObject({ collected: 0, collectedOn: null, status: "pending" });
+  });
+
+  it("covers the oldest installment first, whatever order the payments arrive in", () => {
+    const payments = [
+      pay(300_000, "2027-02-01"),
+      pay(50_000, "2027-01-03"),
+      pay(70_000, "2027-01-09"),
+    ];
+    const out = applyPayments(rows, payments);
+    expect(out.map((i) => [i.collected, i.status, i.collectedOn])).toEqual([
+      [200_000, "collected", "2027-02-01"],
+      [200_000, "collected", "2027-02-01"],
+      [20_000, "partial", "2027-02-01"],
+      [0, "pending", null],
+      [0, "pending", null],
+      [0, "pending", null],
+    ]);
+    expect(applyPayments([...rows].reverse(), [...payments].reverse())).toEqual([...out].reverse());
+  });
+
+  it("without payments everything goes back to pending", () => {
+    const paid = applyPayments(rows, [pay(500_000, "2027-01-03")]);
+    expect(applyPayments(paid, [])).toEqual(rows);
+  });
+
+  it("only applies a purchase's own payments", () => {
+    expect(applyPayments(rows, [makePayment({ receivableId: testId() })])).toEqual(rows);
+  });
+});
+
+describe("splitPayment", () => {
+  const ana = testId();
+  const laptop = makeReceivable({ debtorId: ana, purchaseDate: d("2026-11-01") });
+  const phone = makeReceivable({ debtorId: ana, purchaseDate: d("2026-12-01") });
+  const other = makeReceivable({ debtorId: testId() });
+  const receivables = [phone, laptop, other];
+  const installments = [
+    ...monthly(laptop, 3, 100_000, "10"),
+    ...monthly(phone, 3, 50_000, "20"),
+    ...monthly(other, 1, 900_000, "01"),
+  ];
+  const split = (amount: number, receivableId?: Receivable["id"]) =>
+    splitPayment(cents(amount), installments, receivables, {
+      debtorId: ana,
+      ...(receivableId ? { receivableId } : {}),
+    });
+
+  it("spreads the whole debt by collection date across purchases (US1-3)", () => {
+    // Jan 10 laptop, Jan 20 phone, Feb 10 laptop (partial).
+    expect(split(180_000)).toEqual([
+      { receivableId: laptop.id, amount: 130_000 },
+      { receivableId: phone.id, amount: 50_000 },
+    ]);
+  });
+
+  it("a chosen purchase only lowers that one (US1-4)", () => {
+    expect(split(120_000, phone.id)).toEqual([{ receivableId: phone.id, amount: 120_000 }]);
+  });
+
+  it("accepts exactly the whole debt and rejects one cent more (US1-5)", () => {
+    expect(split(450_000).reduce((s, x) => s + x.amount, 0)).toBe(450_000);
+    expect(() => split(450_001)).toThrow();
+    expect(() => split(150_001, phone.id)).toThrow();
+    expect(() => split(0)).toThrow();
+  });
+
+  it("skips what is already covered", () => {
+    const paid = applyPayments(installments, [
+      makePayment({ receivableId: laptop.id, amount: cents(150_000) }),
+    ]);
+    expect(splitPayment(cents(80_000), paid, receivables, { debtorId: ana })).toEqual([
+      { receivableId: phone.id, amount: 50_000 },
+      { receivableId: laptop.id, amount: 30_000 },
+    ]);
+  });
+
+  it("property: the parts always add up to the amount", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 450_000 }), (amount) => {
+        expect(split(amount).reduce((s, x) => s + x.amount, 0)).toBe(amount);
+      }),
+    );
+  });
+});
+
+describe("buildLoanSchedule", () => {
+  it("a single payment is due on the first collection date, with no card", () => {
+    expect(buildLoanSchedule(cents(99_999), 1, d("2027-01-15"))).toEqual([
+      { seq: 1, dueOn: "2027-01-15", cardDueOn: null, amount: 99_999 },
+    ]);
+  });
+
+  it("keeps the original day, clamped to short months, with the remainder on the last one", () => {
+    const s = buildLoanSchedule(cents(100_000), 3, d("2027-01-31"));
+    expect(s.map((i) => i.dueOn)).toEqual(["2027-01-31", "2027-02-28", "2027-03-31"]);
+    expect(s.map((i) => i.amount)).toEqual([33_333, 33_333, 33_334]);
+  });
+});
+
+describe("isOverdue", () => {
+  const today = d("2027-01-15");
+
+  it("is overdue only when the collection date has passed and something is still owed", () => {
+    expect(isOverdue(makeInstallment({ dueOn: d("2027-01-14") }), today)).toBe(true);
+    expect(isOverdue(makeInstallment({ dueOn: today }), today)).toBe(false);
+    const covered = { dueOn: d("2027-01-01"), collected: cents(200_000) };
+    expect(isOverdue(makeInstallment(covered), today)).toBe(false);
+  });
+});
+
+describe("receivablesOverview", () => {
+  const today = d("2027-02-01");
+  const person = (name: string) => ({ id: testId(), name });
+  const [ana, carlos, beto, dora] = ["Ana", "Carlos", "Beto", "Dora"].map(person) as [
+    ReturnType<typeof person>,
+    ReturnType<typeof person>,
+    ReturnType<typeof person>,
+    ReturnType<typeof person>,
+  ];
+  const buy = (debtorId: Receivable["debtorId"]) => makeReceivable({ debtorId });
+  const late = buy(ana.id); // overdue since Jan 15
+  const done = buy(ana.id); // settled
+  const soon = buy(carlos.id); // next on Feb 5
+  const later = buy(beto.id); // next on Feb 20
+  const paidOff = buy(dora.id); // settled
+  const one = (r: Receivable, dueOn: string, amount = 100_000) =>
+    makeInstallment({ receivableId: r.id, dueOn: d(dueOn), amount: cents(amount) });
+  const groupId = testId();
+  const payments = [
+    makePayment({ receivableId: done.id, amount: cents(100_000), paidOn: d("2027-01-02") }),
+    makePayment({ receivableId: paidOff.id, amount: cents(100_000), paidOn: d("2027-01-02") }),
+    makePayment({ receivableId: late.id, amount: cents(10_000), paidOn: d("2027-01-20"), groupId }),
+    makePayment({ receivableId: done.id, amount: cents(0), paidOn: d("2027-01-20"), groupId }),
+  ];
+  const installments = applyPayments(
+    [
+      one(late, "2027-01-15"),
+      one(late, "2027-03-15"),
+      one(done, "2027-01-15"),
+      one(soon, "2027-02-05", 40_000),
+      one(later, "2027-02-20"),
+      one(paidOff, "2027-01-15"),
+    ],
+    payments,
+  );
+  const view = receivablesOverview(
+    {
+      debtors: [beto, dora, carlos, ana],
+      receivables: [late, done, soon, later, paidOff],
+      installments,
+      receivablePayments: payments,
+    },
+    today,
+  );
+
+  it("totals what is owed and overdue, and finds the next collection", () => {
+    expect(view.owed).toBe(90_000 + 100_000 + 40_000 + 100_000);
+    expect(view.overdue).toBe(90_000);
+    expect(view.next).toEqual({ debtorId: carlos.id, dueOn: "2027-02-05", amount: 40_000 });
+  });
+
+  it("orders people: overdue first, then by next collection", () => {
+    expect(view.people.map((p) => p.debtor.name)).toEqual(["Ana", "Carlos", "Beto"]);
+  });
+
+  it("separates settled purchases and people who owe nothing", () => {
+    expect(view.people[0]?.active.map((p) => p.receivable.id)).toEqual([late.id]);
+    expect(view.people[0]?.settled.map((p) => p.receivable.id)).toEqual([done.id]);
+    expect(view.settled.map((p) => p.debtor.name)).toEqual(["Dora"]);
+  });
+
+  it("groups the rows of one payment, newest first", () => {
+    const history = view.people[0]!.payments;
+    expect(history.map((g) => [g.paidOn, g.amount])).toEqual([
+      ["2027-01-20", 10_000],
+      ["2027-01-02", 100_000],
+    ]);
+    expect(history[0]?.groupId).toBe(groupId);
   });
 });

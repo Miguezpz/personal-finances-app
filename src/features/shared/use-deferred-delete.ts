@@ -22,12 +22,20 @@ import { queryKeys } from "@/data/query-keys";
 import { updateSnapshot } from "@/data/snapshot-cache";
 import type { FinanceSnapshot, Uuid } from "@/domain/types";
 import { withoutIncome } from "@/features/income/hooks";
+import { withPayments } from "@/features/receivables/hooks";
 import { isBrowserOffline } from "@/lib/network";
 import { notifyDemoReadOnly, notifyOffline } from "@/lib/demo-notice";
 import { usePendingDeletes } from "@/store/pending-deletes";
 import { UNDO_TOAST_MS } from "@/features/expenses/quick-expense-hooks";
 
-export type DeletableKind = "expense" | "income" | "recurring" | "goal";
+export type DeletableKind =
+  | "expense"
+  | "income"
+  | "recurring"
+  | "goal"
+  | "receivable"
+  /** Its id is the payment's groupId: every row of one payment goes together. */
+  | "receivablePayment";
 
 interface Spec {
   remove: (provider: DataProvider, id: Uuid) => Promise<void>;
@@ -62,6 +70,25 @@ const SPECS: Record<DeletableKind, Spec> = {
       contributions: s.contributions.filter((c) => c.goalId !== id),
       savedMoves: s.savedMoves.filter((m) => m.goalId !== id),
     }),
+  },
+  // Spec 017: a purchase takes its installments and payments with it (FK cascade).
+  receivable: {
+    remove: (p, id) => p.receivables.remove(id),
+    apply: (s, id) => ({
+      ...s,
+      receivables: s.receivables.filter((r) => r.id !== id),
+      installments: s.installments.filter((i) => i.receivableId !== id),
+      receivablePayments: s.receivablePayments.filter((x) => x.receivableId !== id),
+    }),
+  },
+  receivablePayment: {
+    remove: (p, id) => p.receivables.removePaymentGroup(id),
+    apply: (s, id) =>
+      withPayments(
+        s,
+        s.receivablePayments.filter((x) => x.groupId !== id),
+        s.receivablePayments.filter((x) => x.groupId === id).map((x) => x.receivableId),
+      ),
   },
 };
 

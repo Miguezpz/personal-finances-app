@@ -108,6 +108,7 @@ describe("snapshotToCsvBundle", () => {
         "installments.csv",
         "ledger.csv",
         "net_worth_snapshots.csv",
+        "receivable_payments.csv",
         "receivables.csv",
         "recurring_expenses.csv",
         "settings.csv",
@@ -119,6 +120,8 @@ describe("snapshotToCsvBundle", () => {
     expect(rows("expenses.csv")).toBe(snapshot.expenses.length);
     expect(rows("incomes.csv")).toBe(snapshot.incomes.length);
     expect(rows("installments.csv")).toBe(snapshot.installments.length);
+    expect(rows("receivable_payments.csv")).toBe(snapshot.receivablePayments.length);
+    expect(snapshot.receivablePayments.length).toBeGreaterThan(0);
     expect(rows("settings.csv")).toBe(1);
     expect(bundle["expenses.csv"]).toContain("amount_mxn");
   });

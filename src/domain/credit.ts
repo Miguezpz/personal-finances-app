@@ -17,7 +17,15 @@ import { cardTermsOf, cutOffIn, dueDateFor, lastCutOffOn, type CardTerms } from 
 import { addDays, addMonthsToMonthStart, parseIsoDate } from "./dates";
 import { InvalidDateError } from "./errors";
 import { clampChargeDay } from "./periods";
-import type { Account, Cents, FinanceSnapshot, IsoDate, StatementMark, Uuid } from "./types";
+import type {
+  Account,
+  Cents,
+  FinanceSnapshot,
+  Installment,
+  IsoDate,
+  StatementMark,
+  Uuid,
+} from "./types";
 import { toPrevFridayIfWeekend } from "./pay-calendar";
 
 export interface CardStatus {
@@ -59,7 +67,11 @@ function chargesOf(card: Account, data: CardData) {
   const receivables = new Set(
     data.receivables.filter((r) => r.cardAccountId === card.id).map((r) => r.id),
   );
-  const installments = data.installments.filter((i) => receivables.has(i.receivableId));
+  // A card purchase's installments always have a card due date; loans never match the card.
+  const installments = data.installments.filter(
+    (i): i is Installment & { cardDueOn: IsoDate } =>
+      receivables.has(i.receivableId) && i.cardDueOn !== null,
+  );
   return { purchases, installments };
 }
 

@@ -110,6 +110,7 @@ export function createSupabaseProvider(options: SupabaseProviderOptions = {}): D
         debtors,
         receivables: receivableData.receivables,
         installments: receivableData.installments,
+        receivablePayments: receivableData.payments,
         goals: goalData.goals,
         contributions: goalData.contributions,
         savedMoves: goalData.savedMoves,

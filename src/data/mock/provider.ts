@@ -128,9 +128,12 @@ export function createMockProvider(options: MockProviderOptions = {}): DataProvi
       list: async () => ({
         receivables: [...s().receivables],
         installments: [...s().installments],
+        payments: [...s().receivablePayments],
       }),
       create: () => denyWrite("receivables.create"),
-      recordCollection: () => denyWrite("receivables.recordCollection"),
+      update: () => denyWrite("receivables.update"),
+      addPayments: () => denyWrite("receivables.addPayments"),
+      removePaymentGroup: () => denyWrite("receivables.removePaymentGroup"),
       remove: () => denyWrite("receivables.remove"),
     },
 

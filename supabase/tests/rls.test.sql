@@ -29,8 +29,8 @@ end $$;
 select is(
   (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity and c.relforcerowsecurity),
-  26,
-  'all 26 tables have RLS enabled and forced'
+  27,
+  'all 27 tables have RLS enabled and forced'
 );
 select is(
   (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -41,7 +41,7 @@ select is(
 select is(
   (select count(*)::int from pg_policies where schemaname = 'public' and policyname = tablename || '_owner'
       and roles = '{authenticated}' and cmd = 'ALL'),
-  26,
+  27,
   'every table has one owner policy for authenticated'
 );
 
@@ -51,12 +51,13 @@ select table_privs_are('public', t, 'anon', array[]::text[], 'anon has no privil
     'user_settings','accounts','distribution_rules','investment_subrules','categories','subcategories',
     'incomes','income_allocations','recurring_expenses','expenses','card_payments','debtors',
     'receivables','installments','goals','goal_contributions','net_worth_snapshots','expense_templates',
-    'card_statement_marks','ledger_entries']) as t;
+    'card_statement_marks','receivable_payments','ledger_entries']) as t;
 
 select function_privs_are('public', 'register_income', array['jsonb','jsonb'], 'anon', array[]::text[]);
 select function_privs_are('public', 'replace_income', array['uuid','jsonb','jsonb'], 'anon', array[]::text[]);
 select function_privs_are('public', 'create_receivable', array['jsonb','jsonb'], 'anon', array[]::text[]);
 select function_privs_are('public', 'save_distribution_rule', array['jsonb','jsonb'], 'anon', array[]::text[]);
+select function_privs_are('public', 'update_receivable', array['uuid','jsonb','jsonb'], 'anon', array[]::text[]);
 
 -- ---------- Owner creates data ----------------------------------------------
 select pg_temp.act_as('aaaaaaaa-0000-0000-0000-000000000001');

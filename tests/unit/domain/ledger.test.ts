@@ -13,6 +13,7 @@ import {
   makeIncome,
   makeInstallment,
   makeMark,
+  makePayment,
   makeReceivable,
   testId,
 } from "../../utils/fixtures";
@@ -55,11 +56,18 @@ const collected = makeInstallment({
 });
 const pending = makeInstallment({ receivableId: receivable.id, seq: 2, amount: cents(200_000) });
 
+const payment = makePayment({
+  receivableId: receivable.id,
+  amount: cents(200_000),
+  paidOn: d("2026-11-12"),
+});
+
 const snapshot = emptySnapshot({
   incomes: [income],
   expenses: [manual, rent],
   receivables: [receivable],
   installments: [collected, pending],
+  receivablePayments: [payment],
 });
 
 describe("buildLedger", () => {
@@ -100,6 +108,19 @@ describe("buildLedger", () => {
     const thirdParty = ledger.filter((e) => e.isThirdParty);
     expect(thirdParty).toHaveLength(1);
     expect(thirdParty[0]).toMatchObject({ description: "Phone", accountId: card, amount: 200_000 });
+  });
+
+  it("has one movement per payment, on its own date (spec 017)", () => {
+    const second = makePayment({
+      receivableId: receivable.id,
+      amount: cents(5_000),
+      paidOn: d("2026-11-14"),
+    });
+    const both = buildLedger({ ...snapshot, receivablePayments: [payment, second] });
+    expect(both.filter((e) => e.isThirdParty).map((e) => [e.id, e.occurredOn, e.amount])).toEqual([
+      [second.id, "2026-11-14", 5_000],
+      [payment.id, "2026-11-12", 200_000],
+    ]);
   });
 
   it("labels recurring charges as automatic (their own type, FR-012)", () => {

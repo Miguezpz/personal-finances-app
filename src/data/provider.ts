@@ -26,6 +26,7 @@ import type {
   LedgerEntry,
   NetWorthSnapshot,
   Receivable,
+  ReceivablePayment,
   RecurringExpense,
   Subcategory,
   Uuid,
@@ -85,6 +86,8 @@ export interface RegisterIncomeInput {
   allocations: ReadonlyArray<Omit<IncomeAllocation, "id" | "incomeId">>;
 }
 
+export type NewReceivablePayment = Omit<NewEntity<ReceivablePayment>, "createdAt">;
+
 export interface CreateReceivableInput {
   receivable: NewEntity<Receivable>;
   /** Calculadas por `buildCollectionSchedule()`; Σ amount === receivable.total. */
@@ -93,13 +96,6 @@ export interface CreateReceivableInput {
 
 export interface SaveRuleInput {
   rule: Omit<DistributionRule, "id">;
-}
-
-export interface RecordCollectionInput {
-  installmentId: Uuid;
-  /** Monto acumulado cobrado (0..amount). El estado se deriva: pending | partial | collected. */
-  collected: Installment["collected"];
-  collectedOn: IsoDate | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -216,10 +212,18 @@ export interface StatementMarksRepository {
 export interface ReceivablesRepository {
   listDebtors(): Promise<Debtor[]>;
   createDebtor(input: NewEntity<Debtor>): Promise<Debtor>;
-  list(): Promise<{ receivables: Receivable[]; installments: Installment[] }>;
+  list(): Promise<{
+    receivables: Receivable[];
+    installments: Installment[];
+    payments: ReceivablePayment[];
+  }>;
   /** Atómico (RPC create_receivable). */
   create(input: CreateReceivableInput): Promise<Receivable>;
-  recordCollection(input: RecordCollectionInput): Promise<Installment>;
+  /** Atómico (RPC update_receivable): los abonos se conservan; total < abonado → VALIDATION. */
+  update(id: Uuid, input: CreateReceivableInput): Promise<Receivable>;
+  /** Todas las filas o ninguna; exceder el total de una compra → VALIDATION. */
+  addPayments(rows: ReadonlyArray<NewReceivablePayment>): Promise<ReceivablePayment[]>;
+  removePaymentGroup(groupId: Uuid): Promise<void>;
   remove(id: Uuid): Promise<void>;
 }
 

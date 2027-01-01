@@ -12,7 +12,16 @@ import type { FinanceSnapshot, Uuid } from "@/domain/types";
 import { UNDO_TOAST_MS } from "@/features/expenses/quick-expense-hooks";
 import { ROW_EXIT_MS, useDeferredDelete } from "@/features/shared/use-deferred-delete";
 import { usePendingDeletes } from "@/store/pending-deletes";
-import { d, emptySnapshot, makeExpense, makeGoal, testId } from "../../utils/fixtures";
+import {
+  d,
+  emptySnapshot,
+  makeExpense,
+  makeGoal,
+  makeInstallment,
+  makePayment,
+  makeReceivable,
+  testId,
+} from "../../utils/fixtures";
 import { createMemoryProvider } from "../../utils/memory-provider";
 import { renderHookWithProviders } from "../../utils/renderWithProviders";
 
@@ -127,5 +136,58 @@ describe("useDeferredDelete", () => {
     act(() => result.current.remove({ kind: "expense", id: coffee.id, label: "Deleted" }));
     expect(result.current.ids).toEqual([coffee.id]);
     expect(usePendingDeletes.getState().entries).toEqual([]);
+  });
+});
+
+describe("useDeferredDelete · receivables (spec 017)", () => {
+  const phone = makeReceivable({ total: cents(100_000), termMonths: 1 });
+  const groupId = testId();
+  const payment = makePayment({ receivableId: phone.id, amount: cents(100_000), groupId });
+  const paid = makeInstallment({
+    receivableId: phone.id,
+    amount: cents(100_000),
+    collected: cents(100_000),
+    collectedOn: payment.paidOn,
+    status: "collected",
+  });
+  const data = () =>
+    emptySnapshot({ receivables: [phone], installments: [paid], receivablePayments: [payment] });
+  const select = (s: FinanceSnapshot) => ({
+    receivables: s.receivables.length,
+    statuses: s.installments.map((i) => i.status),
+    payments: s.receivablePayments.length,
+  });
+  const useReceivableHarness = () => ({
+    remove: useDeferredDelete().remove,
+    view: useFinanceSnapshot(select).data,
+  });
+
+  const removeAndCommit = async (kind: "receivable" | "receivablePayment", id: Uuid) => {
+    const provider = createMemoryProvider(data());
+    const { result } = renderHookWithProviders(useReceivableHarness, { provider });
+    await waitFor(() => expect(result.current.view?.payments).toBe(1));
+    act(() => result.current.remove({ kind, id, label: "Deleted" }));
+    act(() => {
+      vi.advanceTimersByTime(ROW_EXIT_MS);
+    });
+    const hidden = result.current.view;
+    await act(async () => {
+      vi.advanceTimersByTime(UNDO_TOAST_MS);
+    });
+    return { provider, hidden };
+  };
+
+  it("removing a payment recalculates the installments at once", async () => {
+    const { provider, hidden } = await removeAndCommit("receivablePayment", groupId);
+    expect(hidden).toEqual({ receivables: 1, statuses: ["pending"], payments: 0 });
+    await waitFor(() =>
+      expect(provider.receivables.removePaymentGroup).toHaveBeenCalledWith(groupId),
+    );
+  });
+
+  it("removing a purchase takes its installments and payments", async () => {
+    const { provider, hidden } = await removeAndCommit("receivable", phone.id);
+    expect(hidden).toEqual({ receivables: 0, statuses: [], payments: 0 });
+    await waitFor(() => expect(provider.receivables.remove).toHaveBeenCalledWith(phone.id));
   });
 });

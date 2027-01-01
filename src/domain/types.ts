@@ -196,7 +196,8 @@ export interface Debtor extends Owned {
 
 export interface Receivable extends Owned {
   debtorId: Uuid;
-  cardAccountId: Uuid;
+  /** null = money lent without a card (spec 017, D5). */
+  cardAccountId: Uuid | null;
   description: string;
   total: Cents;
   termMonths: number;
@@ -209,11 +210,26 @@ export interface Installment extends Owned {
   receivableId: Uuid;
   seq: number; // 1..termMonths
   dueOn: IsoDate; // cobro sugerido al deudor
-  cardDueOn: IsoDate; // límite de pago de la tarjeta
+  cardDueOn: IsoDate | null; // límite de pago de la tarjeta; null = préstamo
   amount: Cents;
   collected: Cents;
   collectedOn: IsoDate | null;
   status: InstallmentStatus;
+}
+
+/**
+ * One amount received from a debtor (spec 017). It belongs to a purchase, not to an installment:
+ * `collected`, `collectedOn` and `status` are derived from these rows, oldest installment first.
+ * Rows with the same `groupId` are one payment spread over several purchases.
+ */
+export interface ReceivablePayment extends Owned {
+  receivableId: Uuid;
+  groupId: Uuid;
+  paidOn: IsoDate;
+  amount: Cents;
+  note: string;
+  /** ISO 8601; breaks ties between payments of the same day. */
+  createdAt: string;
 }
 
 export type GoalKind = "emergency_fund" | "sinking_fund" | "purchase";
@@ -306,6 +322,7 @@ export interface FinanceSnapshot {
   debtors: readonly Debtor[];
   receivables: readonly Receivable[];
   installments: readonly Installment[];
+  receivablePayments: readonly ReceivablePayment[];
   goals: readonly Goal[];
   contributions: readonly GoalContribution[];
   /** Spec 014: asignaciones y regresos de Ahorrado. */

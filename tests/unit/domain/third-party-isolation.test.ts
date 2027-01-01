@@ -8,10 +8,12 @@
 import { describe, expect, it } from "vitest";
 import { generateDemoSnapshot } from "@/data/mock/seed";
 import { cents } from "@/domain/money";
+import { cardStatus } from "@/domain/credit";
+import { applyPayments, buildLoanSchedule } from "@/domain/installments";
 import { buildPayCalendar, periodOfDate } from "@/domain/pay-calendar";
 import { computeCarryChain, computeSafeToSpend } from "@/domain/safe-to-spend";
 import type { FinanceSnapshot, IsoDate } from "@/domain/types";
-import { d, makeInstallment, makeReceivable, testId } from "../../utils/fixtures";
+import { d, makeInstallment, makePayment, makeReceivable, testId } from "../../utils/fixtures";
 
 const today = d("2026-11-12") as IsoDate;
 
@@ -26,7 +28,12 @@ function personalMetrics(s: FinanceSnapshot) {
 
 describe("third-party isolation", () => {
   const base = generateDemoSnapshot({ today });
-  const withoutThirdParty: FinanceSnapshot = { ...base, receivables: [], installments: [] };
+  const withoutThirdParty: FinanceSnapshot = {
+    ...base,
+    receivables: [],
+    installments: [],
+    receivablePayments: [],
+  };
 
   it("registering MSI purchases for others leaves Safe-to-Spend and the carry chain identical", () => {
     const debtorId = testId();
@@ -64,5 +71,26 @@ describe("third-party isolation", () => {
       ),
     };
     expect(personalMetrics(collected)).toEqual(personalMetrics(base));
+  });
+
+  it("loans and payments leave the Safe-to-Spend and the card debt alone (spec 017)", () => {
+    const loan = makeReceivable({ cardAccountId: null, total: cents(900_000), termMonths: 3 });
+    const rows = buildLoanSchedule(loan.total, 3, today).map((i) =>
+      makeInstallment({ ...i, receivableId: loan.id }),
+    );
+    const payment = makePayment({ receivableId: loan.id, amount: cents(400_000), paidOn: today });
+    const withLoan: FinanceSnapshot = {
+      ...base,
+      receivables: [...base.receivables, loan],
+      installments: applyPayments(
+        [...base.installments, ...rows],
+        [...base.receivablePayments, payment],
+      ),
+      receivablePayments: [...base.receivablePayments, payment],
+    };
+    expect(personalMetrics(withLoan)).toEqual(personalMetrics(withoutThirdParty));
+    for (const card of base.accounts.filter((a) => a.kind === "credit_card")) {
+      expect(cardStatus(card, withLoan, today)).toEqual(cardStatus(card, base, today));
+    }
   });
 });

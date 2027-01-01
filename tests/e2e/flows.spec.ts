@@ -171,6 +171,8 @@ test.describe("Spec 009 · lists on a phone", { tag: "@demo" }, () => {
   test("installments are cards, with no horizontal scroll", async ({ page }) => {
     await page.goto("/receivables");
     await settled(page);
+    // Spec 017: the calendar starts folded.
+    await page.getByTestId("calendar").first().locator("summary").click();
     await expect(page.getByTestId("installment-card").first()).toBeVisible();
     await expect(page.getByTestId("installment-row").first()).toBeHidden();
     const overflow = await page.evaluate(

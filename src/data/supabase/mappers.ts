@@ -22,6 +22,7 @@ import type {
   LedgerEntryType,
   NetWorthSnapshot,
   Receivable,
+  ReceivablePayment,
   RecurringExpense,
   Subcategory,
   UserSettings,
@@ -175,7 +176,7 @@ export const toDebtor = (r: Row<"debtors">): Debtor => ({ id: uuid(r.id), name: 
 export const toReceivable = (r: Row<"receivables">): Receivable => ({
   id: uuid(r.id),
   debtorId: uuid(r.debtor_id),
-  cardAccountId: uuid(r.card_account_id),
+  cardAccountId: uuidOrNull(r.card_account_id),
   description: r.description,
   total: cents(r.total_cents),
   termMonths: r.term_months,
@@ -187,11 +188,21 @@ export const toInstallment = (r: Row<"installments">): Installment => ({
   receivableId: uuid(r.receivable_id),
   seq: r.seq,
   dueOn: date(r.due_on),
-  cardDueOn: date(r.card_due_on),
+  cardDueOn: dateOrNull(r.card_due_on),
   amount: cents(r.amount_cents),
   collected: cents(r.collected_cents),
   collectedOn: dateOrNull(r.collected_on),
   status: r.status,
+});
+
+export const toReceivablePayment = (r: Row<"receivable_payments">): ReceivablePayment => ({
+  id: uuid(r.id),
+  receivableId: uuid(r.receivable_id),
+  groupId: uuid(r.group_id),
+  paidOn: date(r.paid_on),
+  amount: cents(r.amount_cents),
+  note: r.note,
+  createdAt: r.created_at,
 });
 
 export const toGoal = (r: Row<"goals">): Goal => ({

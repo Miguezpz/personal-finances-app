@@ -17,6 +17,7 @@ import type {
   Installment,
   IsoDate,
   Receivable,
+  ReceivablePayment,
   RecurringExpense,
   Subcategory,
   Uuid,
@@ -42,6 +43,7 @@ export const emptySnapshot = (overrides: Partial<FinanceSnapshot> = {}): Finance
   debtors: [],
   receivables: [],
   installments: [],
+  receivablePayments: [],
   goals: [],
   savedMoves: [],
   contributions: [],
@@ -185,6 +187,17 @@ export const makeInstallment = (o: Partial<Installment> = {}): Installment => ({
   collected: cents(0),
   collectedOn: null,
   status: "pending",
+  ...o,
+});
+
+export const makePayment = (o: Partial<ReceivablePayment> = {}): ReceivablePayment => ({
+  id: testId(),
+  receivableId: testId(),
+  groupId: testId(),
+  paidOn: d("2026-11-28"),
+  amount: cents(100_000),
+  note: "",
+  createdAt: "2026-11-28T12:00:00.000Z",
   ...o,
 });
 

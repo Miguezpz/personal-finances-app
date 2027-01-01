@@ -7,7 +7,8 @@ import { PiggyBank, Receipt, type LucideIcon } from "lucide-react";
 import type { CreateDialogKind } from "@/store/ui";
 
 export interface CreateAction {
-  kind: CreateDialogKind;
+  /** Only the dialogs that need no context. */
+  kind: Extract<CreateDialogKind, "expense" | "income">;
   /** Key in the `create` namespace. */
   labelKey: "expense" | "income";
   icon: LucideIcon;

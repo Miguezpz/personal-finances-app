@@ -268,6 +268,9 @@ function expectForeignKeysResolved(s: FinanceSnapshot) {
     has(accounts, x.cardAccountId, "receivable.cardAccountId");
   });
   s.installments.forEach((x) => has(receivables, x.receivableId, "installment.receivableId"));
+  s.receivablePayments.forEach((x) =>
+    has(receivables, x.receivableId, "receivablePayment.receivableId"),
+  );
   s.contributions.forEach((x) => has(goals, x.goalId, "contribution.goalId"));
   s.savedMoves.forEach((x) => has(goals, x.goalId, "savedMove.goalId"));
   s.expenseTemplates.forEach((x) => {
@@ -379,6 +382,7 @@ export function runDataProviderContract(
       expect(sortById(debtors)).toEqual(sortById(s.debtors));
       expect(sortById(receivables.receivables)).toEqual(sortById(s.receivables));
       expect(sortById(receivables.installments)).toEqual(sortById(s.installments));
+      expect(sortById(receivables.payments)).toEqual(sortById(s.receivablePayments));
       expect(sortById(goals.goals)).toEqual(sortById(s.goals));
       expect(sortById(goals.contributions)).toEqual(sortById(s.contributions));
       expect(sortById(goals.savedMoves)).toEqual(sortById(s.savedMoves));
@@ -782,18 +786,131 @@ export function runDataProviderContract(
         await provider.incomes.remove(created.id);
       });
 
-      it("records a partial collection and derives its status", async () => {
-        const { installments } = await provider.receivables.list();
-        const first = installments.find((i) => i.seq === 1);
-        if (!first) throw new Error("seed missing");
-        const updated = await provider.receivables.recordCollection({
-          installmentId: first.id,
-          collected: cents(100_000),
-          collectedOn: d("2026-11-26"),
+      // ---------- Spec 017 · payments from debtors ------------------------------------------
+      describe("receivable payments (spec 017)", () => {
+        const month = (m: number) => ({
+          seq: m,
+          dueOn: d(`2027-0${m}-01`),
+          cardDueOn: d(`2027-0${m}-05`),
+          amount: cents(10_000),
         });
-        expect(updated.status).toBe("partial");
-        expect(updated.collected).toBe(100_000);
+
+        const setup = async () => {
+          const s = await provider.loadSnapshot();
+          const card = s.accounts.find((a) => a.kind === "credit_card");
+          if (!card) throw new Error("seed missing a card");
+          const debtor = await provider.receivables.createDebtor({
+            name: `Debtor ${crypto.randomUUID().slice(0, 8)}`,
+          });
+          const purchase = (description: string, cardAccountId: Uuid | null = card.id) => ({
+            debtorId: debtor.id,
+            cardAccountId,
+            description,
+            total: cents(20_000),
+            termMonths: 2,
+            purchaseDate: d("2026-11-05"),
+          });
+          const buy = (description: string) =>
+            provider.receivables.create({
+              receivable: purchase(description),
+              installments: [month(1), month(2)],
+            });
+          return { card, debtor, purchase, laptop: await buy("Laptop"), phone: await buy("Phone") };
+        };
+
+        const row = (
+          receivableId: Uuid,
+          amount: number,
+          paidOn: string,
+          groupId = crypto.randomUUID() as Uuid,
+        ) => ({ receivableId, groupId, paidOn: d(paidOn), amount: cents(amount), note: "cash" });
+
+        const calendar = async (receivableId: Uuid) =>
+          (await provider.receivables.list()).installments
+            .filter((i) => i.receivableId === receivableId)
+            .sort((a, b) => a.seq - b.seq)
+            .map((i) => [i.collected, i.collectedOn, i.status]);
+
+        const paymentsOf = async (receivableId: Uuid) =>
+          (await provider.receivables.list()).payments.filter(
+            (p) => p.receivableId === receivableId,
+          );
+
+        it("two payments add up, oldest installment first", async () => {
+          const { laptop } = await setup();
+          await provider.receivables.addPayments([row(laptop.id, 4_000, "2027-01-03")]);
+          await provider.receivables.addPayments([row(laptop.id, 9_000, "2027-01-09")]);
+          expect(await paymentsOf(laptop.id)).toHaveLength(2);
+          expect(await calendar(laptop.id)).toEqual([
+            [10_000, "2027-01-09", "collected"],
+            [3_000, "2027-01-09", "partial"],
+          ]);
+        });
+
+        it("one payment over two purchases is removed as one", async () => {
+          const { laptop, phone } = await setup();
+          const groupId = crypto.randomUUID() as Uuid;
+          const rows = await provider.receivables.addPayments([
+            row(laptop.id, 5_000, "2027-01-03", groupId),
+            row(phone.id, 2_000, "2027-01-03", groupId),
+          ]);
+          expect(rows.map((r) => r.groupId)).toEqual([groupId, groupId]);
+          await provider.receivables.removePaymentGroup(groupId);
+          expect(await paymentsOf(laptop.id)).toEqual([]);
+          expect(await calendar(phone.id)).toEqual([
+            [0, null, "pending"],
+            [0, null, "pending"],
+          ]);
+        });
+
+        it("rejects more than what is owed, and saves none of the rows", async () => {
+          const { laptop, phone } = await setup();
+          await expectProviderError(
+            provider.receivables.addPayments([
+              row(laptop.id, 1_000, "2027-01-03"),
+              row(phone.id, 20_001, "2027-01-03"),
+            ]),
+            "VALIDATION",
+          );
+          expect(await paymentsOf(laptop.id)).toEqual([]);
+        });
+
+        it("editing keeps the payments; a total below them is rejected", async () => {
+          const { laptop, purchase } = await setup();
+          await provider.receivables.addPayments([row(laptop.id, 12_000, "2027-01-03")]);
+          const edit = (total: number) => ({
+            receivable: { ...purchase("Laptop 2"), total: cents(total), termMonths: 1 },
+            installments: [{ ...month(1), amount: cents(total) }],
+          });
+          expect(await provider.receivables.update(laptop.id, edit(15_000))).toMatchObject({
+            id: laptop.id,
+            description: "Laptop 2",
+          });
+          expect(await calendar(laptop.id)).toEqual([[12_000, "2027-01-03", "partial"]]);
+          await expectProviderError(
+            provider.receivables.update(laptop.id, edit(11_999)),
+            "VALIDATION",
+          );
+          expect(await calendar(laptop.id)).toEqual([[12_000, "2027-01-03", "partial"]]);
+        });
+
+        it("money lent without a card has no card dates", async () => {
+          const { purchase } = await setup();
+          const loan = await provider.receivables.create({
+            receivable: purchase("Loan", null),
+            installments: [
+              { ...month(1), cardDueOn: null },
+              { ...month(2), cardDueOn: null },
+            ],
+          });
+          expect(loan.cardAccountId).toBeNull();
+          await provider.receivables.addPayments([row(loan.id, 20_000, "2027-01-03")]);
+          expect((await calendar(loan.id)).map((c) => c[2])).toEqual(["collected", "collected"]);
+          await provider.receivables.remove(loan.id);
+          expect(await paymentsOf(loan.id)).toEqual([]);
+        });
       });
+
       // ---------- Spec 005 · quick expenses (contracts/data-provider.md T1–T7) ----------
       describe("card terms + MSI rescheduling (spec 007, C1–C6)", () => {
         const setup = async () => {
@@ -837,11 +954,15 @@ export function runDataProviderContract(
           const [first, second, third] = of(purchase.id);
           const [foreign] = of(foreignPurchase.id);
           if (!first || !second || !third || !foreign) throw new Error("setup failed");
-          await provider.receivables.recordCollection({
-            installmentId: first.id,
-            collected: first.amount,
-            collectedOn: d("2027-01-01"),
-          });
+          await provider.receivables.addPayments([
+            {
+              receivableId: purchase.id,
+              groupId: crypto.randomUUID() as Uuid,
+              paidOn: d("2027-01-01"),
+              amount: first.amount,
+              note: "",
+            },
+          ]);
           return { card, first, second, third, foreign };
         };
         const installment = async (id: Uuid) =>
@@ -1118,14 +1239,15 @@ export function runDataProviderContract(
               }),
           ],
           [
-            "receivables.recordCollection",
+            "receivables.update",
             () =>
-              p.receivables.recordCollection({
-                installmentId: anyId,
-                collected: cents(1),
-                collectedOn: null,
+              p.receivables.update(anyId, {
+                receivable: before.receivables[0] as never,
+                installments: [],
               }),
           ],
+          ["receivables.addPayments", () => p.receivables.addPayments([])],
+          ["receivables.removePaymentGroup", () => p.receivables.removePaymentGroup(anyId)],
           ["receivables.remove", () => p.receivables.remove(anyId)],
           ["goals.create", () => p.goals.create(before.goals[0] as never)],
           ["goals.update", () => p.goals.update(anyId, { name: "x" })],

@@ -44,7 +44,7 @@ test.describe("US9 · read-only demo", { tag: "@demo" }, () => {
     await expect(ledgerCount).toBeVisible();
     const before = await ledgerCount.innerText();
 
-    // --- Create: income, expense, card payment, collection, account, category -------------
+    // --- Create: income, expense, card payment, receivable payment, account, category -------------
     await page.goto("/income");
     await expect(page.getByTestId("income-card").first()).toBeVisible();
     const incomes = await page.getByTestId("income-card").count();
@@ -69,9 +69,9 @@ test.describe("US9 · read-only demo", { tag: "@demo" }, () => {
     await expectReadOnly(page, locale);
 
     await page.goto("/receivables");
-    await page.getByTestId("record-collection").first().click();
-    // Defaults to "collected in full".
-    await page.getByTestId("save-collection").click();
+    await page.getByTestId("record-payment").first().click();
+    await page.getByTestId("shortcutAll").click();
+    await page.getByTestId("save-payment").click();
     await expectReadOnly(page, locale);
 
     await page.goto("/settings/accounts");

@@ -273,14 +273,14 @@ isOneToOne: false
                   ]
                 },"installments": {
                   Row: {
-                    "amount_cents": number,"card_due_on": string,"collected_cents": number,"collected_on": string | null,"due_on": string,"id": string,"receivable_id": string,"seq": number,"status": Database["public"]['Enums']["installment_status"],"user_id": string
+                    "amount_cents": number,"card_due_on": string | null,"collected_cents": number,"collected_on": string | null,"due_on": string,"id": string,"receivable_id": string,"seq": number,"status": Database["public"]['Enums']["installment_status"],"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"card_due_on": string,"collected_cents"?: number,"collected_on"?: string | null,"due_on": string,"id"?: string,"receivable_id": string,"seq": number,"status"?: Database["public"]['Enums']["installment_status"],"user_id"?: string
+                    "amount_cents": number,"card_due_on"?: string | null,"collected_cents"?: number,"collected_on"?: string | null,"due_on": string,"id"?: string,"receivable_id": string,"seq": number,"status"?: Database["public"]['Enums']["installment_status"],"user_id"?: string
                   }
                   Update: {
-                    "amount_cents"?: number,"card_due_on"?: string,"collected_cents"?: number,"collected_on"?: string | null,"due_on"?: string,"id"?: string,"receivable_id"?: string,"seq"?: number,"status"?: Database["public"]['Enums']["installment_status"],"user_id"?: string
+                    "amount_cents"?: number,"card_due_on"?: string | null,"collected_cents"?: number,"collected_on"?: string | null,"due_on"?: string,"id"?: string,"receivable_id"?: string,"seq"?: number,"status"?: Database["public"]['Enums']["installment_status"],"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -331,16 +331,36 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"receivables": {
+                },"receivable_payments": {
                   Row: {
-                    "card_account_id": string,"created_at": string,"debtor_id": string,"description": string,"id": string,"purchase_date": string,"term_months": number,"total_cents": number,"user_id": string
+                    "amount_cents": number,"created_at": string,"group_id": string,"id": string,"note": string,"paid_on": string,"receivable_id": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "card_account_id": string,"created_at"?: string,"debtor_id": string,"description": string,"id"?: string,"purchase_date": string,"term_months": number,"total_cents": number,"user_id"?: string
+                    "amount_cents": number,"created_at"?: string,"group_id"?: string,"id"?: string,"note"?: string,"paid_on": string,"receivable_id": string,"user_id"?: string
                   }
                   Update: {
-                    "card_account_id"?: string,"created_at"?: string,"debtor_id"?: string,"description"?: string,"id"?: string,"purchase_date"?: string,"term_months"?: number,"total_cents"?: number,"user_id"?: string
+                    "amount_cents"?: number,"created_at"?: string,"group_id"?: string,"id"?: string,"note"?: string,"paid_on"?: string,"receivable_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "receivable_payments_user_id_receivable_id_fkey"
+      columns: ["user_id","receivable_id"]
+isOneToOne: false
+      referencedRelation: "receivables"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"receivables": {
+                  Row: {
+                    "card_account_id": string | null,"created_at": string,"debtor_id": string,"description": string,"id": string,"purchase_date": string,"term_months": number,"total_cents": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "card_account_id"?: string | null,"created_at"?: string,"debtor_id": string,"description": string,"id"?: string,"purchase_date": string,"term_months": number,"total_cents": number,"user_id"?: string
+                  }
+                  Update: {
+                    "card_account_id"?: string | null,"created_at"?: string,"debtor_id"?: string,"description"?: string,"id"?: string,"purchase_date"?: string,"term_months"?: number,"total_cents"?: number,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -477,7 +497,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "check_income_allocations":
+            "apply_receivable_payments":
+{ Args: { "p_receivable": string }; Returns: undefined
+                           },
+"check_income_allocations":
 { Args: { "p_income": string }; Returns: undefined
                            },
 "check_receivable_installments":
@@ -500,6 +523,9 @@ isOneToOne: false
                            },
 "save_work_period":
 { Args: { "p_id"?: string,"p_period": Json,"p_special_days": Json }; Returns: string
+                           },
+"update_receivable":
+{ Args: { "p_id": string,"p_installments": Json,"p_receivable": Json }; Returns: undefined
                            },
 "update_account_with_installments":
 { Args: { "p_id": string,"p_installments": Json,"p_patch": Json }; Returns: {

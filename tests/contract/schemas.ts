@@ -166,7 +166,7 @@ export const debtorSchema = z.strictObject({ id: uuid, name: z.string().min(1).m
 export const receivableSchema = z.strictObject({
   id: uuid,
   debtorId: uuid,
-  cardAccountId: uuid,
+  cardAccountId: uuid.nullable(),
   description: z.string().min(1).max(120),
   total: positiveCents,
   termMonths: z.number().int().min(1).max(48),
@@ -179,7 +179,7 @@ export const installmentSchema = z
     receivableId: uuid,
     seq: z.number().int().min(1),
     dueOn: isoDate,
-    cardDueOn: isoDate,
+    cardDueOn: isoDate.nullable(),
     amount: positiveCents,
     collected: cents,
     collectedOn: isoDate.nullable(),
@@ -192,6 +192,16 @@ export const installmentSchema = z
       (i.collected === 0 ? "pending" : i.collected < i.amount ? "partial" : "collected"),
     "status derived from collected",
   );
+
+export const receivablePaymentSchema = z.strictObject({
+  id: uuid,
+  receivableId: uuid,
+  groupId: uuid,
+  paidOn: isoDate,
+  amount: positiveCents,
+  note: z.string().max(200),
+  createdAt: z.string().min(1),
+});
 
 export const goalSchema = z.strictObject({
   id: uuid,
@@ -265,6 +275,7 @@ export const financeSnapshotSchema = z.strictObject({
   debtors: z.array(debtorSchema),
   receivables: z.array(receivableSchema),
   installments: z.array(installmentSchema),
+  receivablePayments: z.array(receivablePaymentSchema),
   goals: z.array(goalSchema),
   contributions: z.array(contributionSchema),
   savedMoves: z.array(savedMoveSchema),

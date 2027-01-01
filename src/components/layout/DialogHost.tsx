@@ -13,6 +13,7 @@ import {
   usePreloadAddExpenseDialog,
 } from "@/features/expenses/LazyAddExpenseDialog";
 import { LazyAddReceivableDialog } from "@/features/receivables/LazyAddReceivableDialog";
+import { LazyPaymentDialog } from "@/features/receivables/LazyPaymentDialog";
 import {
   LazyRegisterIncomeDialog,
   usePreloadRegisterIncomeDialog,
@@ -66,7 +67,20 @@ export function DialogHost() {
     case "receivable":
       return (
         <LazyAddReceivableDialog
+          key={`${dialog.receivable?.id ?? "new"}-${dialog.draft ? "draft" : ""}`}
           open
+          receivable={dialog.receivable ?? null}
+          {...(dialog.draft ? { draft: dialog.draft } : {})}
+          onOpenChange={onOpenChange}
+        />
+      );
+    case "payment":
+      return (
+        <LazyPaymentDialog
+          key={`${dialog.debtorId}-${dialog.receivableId ?? "all"}-${dialog.draft ? "draft" : ""}`}
+          open
+          debtorId={dialog.debtorId}
+          {...(dialog.receivableId ? { receivableId: dialog.receivableId } : {})}
           {...(dialog.draft ? { draft: dialog.draft } : {})}
           onOpenChange={onOpenChange}
         />

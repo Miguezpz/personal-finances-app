@@ -36,6 +36,12 @@ import { allocateByWeights, cents } from "@/domain/money";
 import { toPrevFridayIfWeekend } from "@/domain/pay-calendar";
 import { clampChargeDay } from "@/domain/periods";
 import { DEFAULT_USER_SETTINGS } from "@/domain/settings";
+import {
+  applyPayments,
+  buildLoanSchedule,
+  splitInstallments,
+  type ScheduledInstallment,
+} from "@/domain/installments";
 import type {
   Account,
   Cents,
@@ -51,6 +57,7 @@ import type {
   IsoDate,
   NetWorthSnapshot,
   Receivable,
+  ReceivablePayment,
   RecurringExpense,
   SpendBucket,
   StatementMark,
@@ -494,20 +501,37 @@ export function generateDemoSnapshot(options: SeedOptions): FinanceSnapshot {
 
   // --- Receivables (MSI for third parties)
   const receivables: Receivable[] = [];
-  const installments: Installment[] = [];
+  const scheduled: Installment[] = [];
+  const receivablePayments: ReceivablePayment[] = [];
+  function pay(receivableId: Uuid, amount: number, paidOn: IsoDate, note = "") {
+    const id = nextId();
+    receivablePayments.push({
+      id,
+      receivableId,
+      groupId: id,
+      paidOn,
+      amount: cents(amount),
+      note,
+      createdAt: `${paidOn}T12:00:00.000Z`,
+    });
+  }
   function addReceivable(spec: {
     debtorId: Uuid;
-    cardId: Uuid;
+    /** null = money lent without a card (spec 017). */
+    cardId: Uuid | null;
     description: string;
     total: number;
     termMonths: number;
     purchaseDate: IsoDate;
-    /** How collected installments are marked: the last past-due one stays pending or partial. */
+    /** Past-due installments are paid; the last one may stay pending or half paid. */
     lastPastDue: "collected" | "partial" | "pending";
+    /** Loans: first collection date (their calendar is monthly from there). */
+    firstDueOn?: IsoDate;
+    /** Pays the first installment in two parts. */
+    inTwoParts?: boolean;
   }) {
     if (spec.purchaseDate > today) return;
     const receivableId = nextId();
-    const c = card(spec.cardId);
     receivables.push({
       id: receivableId,
       debtorId: spec.debtorId,
@@ -517,35 +541,39 @@ export function generateDemoSnapshot(options: SeedOptions): FinanceSnapshot {
       termMonths: spec.termMonths,
       purchaseDate: spec.purchaseDate,
     });
-    const base = Math.floor(spec.total / spec.termMonths);
-    const firstCutOff = statementCutOff(c, spec.purchaseDate);
-    const rows = Array.from({ length: spec.termMonths }, (_, i) => {
-      const seq = i + 1;
-      const amount = cents(
-        seq === spec.termMonths ? spec.total - base * (spec.termMonths - 1) : base,
-      );
-      const cardDueOn = dueFor(c, shiftCutOff(c, firstCutOff, i));
-      return { seq, amount, cardDueOn, dueOn: addDays(cardDueOn, -settings.collectionLeadDays) };
-    });
-    const pastDue = rows.filter((r) => r.dueOn <= today);
+    let rows: ScheduledInstallment[];
+    if (spec.cardId === null) {
+      rows = buildLoanSchedule(cents(spec.total), spec.termMonths, spec.firstDueOn as IsoDate);
+    } else {
+      const c = card(spec.cardId);
+      const firstCutOff = statementCutOff(c, spec.purchaseDate);
+      rows = splitInstallments(cents(spec.total), spec.termMonths).map((amount, i) => {
+        const cardDueOn = dueFor(c, shiftCutOff(c, firstCutOff, i));
+        const dueOn = addDays(cardDueOn, -settings.collectionLeadDays);
+        return { seq: i + 1, amount, cardDueOn, dueOn };
+      });
+    }
+    const lastPastDueSeq = rows.filter((r) => r.dueOn <= today).at(-1)?.seq;
     for (const r of rows) {
-      const isLastPastDue =
-        pastDue.length > 0 && r.seq === (pastDue[pastDue.length - 1]?.seq ?? -1);
-      const state = r.dueOn > today ? "pending" : isLastPastDue ? spec.lastPastDue : "collected";
-      const collected = cents(
-        state === "collected" ? r.amount : state === "partial" ? Math.floor(r.amount / 2) : 0,
-      );
-      installments.push({
+      scheduled.push({
         id: nextId(),
         receivableId,
-        seq: r.seq,
-        dueOn: r.dueOn,
-        cardDueOn: r.cardDueOn,
-        amount: r.amount,
-        collected,
-        collectedOn: collected > 0 ? r.dueOn : null,
-        status: state,
+        ...r,
+        collected: cents(0),
+        collectedOn: null,
+        status: "pending",
       });
+      if (r.dueOn > today) continue;
+      const state = r.seq === lastPastDueSeq ? spec.lastPastDue : "collected";
+      if (state === "pending") continue;
+      const amount = state === "partial" ? Math.floor(r.amount / 2) : r.amount;
+      if (spec.inTwoParts && r.seq === 1) {
+        const first = Math.floor(amount / 4);
+        pay(receivableId, first, addDays(r.dueOn, -6), "Cash");
+        pay(receivableId, amount - first, r.dueOn, "Transfer");
+      } else {
+        pay(receivableId, amount, r.dueOn);
+      }
     }
   }
   addReceivable({
@@ -556,6 +584,7 @@ export function generateDemoSnapshot(options: SeedOptions): FinanceSnapshot {
     termMonths: 6,
     purchaseDate: addDays(rangeStart, 45),
     lastPastDue: "partial",
+    inTwoParts: true,
   });
   const concertDate = addDays(today, -50);
   addReceivable({
@@ -567,6 +596,28 @@ export function generateDemoSnapshot(options: SeedOptions): FinanceSnapshot {
     purchaseDate: concertDate < rangeStart ? rangeStart : concertDate,
     lastPastDue: "pending",
   });
+  // Spec 017: a purchase already paid off and money lent without a card.
+  const headphonesDate = addDays(today, -100);
+  addReceivable({
+    debtorId: DEBTOR_IDS.carlos,
+    cardId: ACCOUNT_IDS.goldCard,
+    description: "Headphones",
+    total: 180_000,
+    termMonths: 1,
+    purchaseDate: headphonesDate < rangeStart ? rangeStart : headphonesDate,
+    lastPastDue: "collected",
+  });
+  addReceivable({
+    debtorId: DEBTOR_IDS.ana,
+    cardId: null,
+    description: "Car repair",
+    total: 360_000,
+    termMonths: 3,
+    purchaseDate: addDays(today, -45),
+    firstDueOn: addDays(today, -15),
+    lastPastDue: "collected",
+  });
+  const installments = applyPayments(scheduled, receivablePayments);
 
   // --- "Ya la pagué" marks (spec 011): the owner pays each statement in full ("totalero") two days
   // before it is due and marks it. The latest statement whose payday is still ahead stays unmarked,
@@ -667,12 +718,15 @@ export function generateDemoSnapshot(options: SeedOptions): FinanceSnapshot {
     const saved = contributions
       .filter((c) => c.sourceBucket !== "investment" && c.periodStart < on)
       .reduce((s, c) => s + c.amount, 0);
-    const receivable = installments
-      .filter((i) => receivables.some((r) => r.id === i.receivableId && r.purchaseDate < on))
-      .reduce(
-        (s, i) => s + i.amount - (i.collectedOn !== null && i.collectedOn < on ? i.collected : 0),
-        0,
-      );
+    // Spec 017 (D6): only card purchases count, minus what had been paid by then.
+    const onCard = new Set(
+      receivables.filter((r) => r.cardAccountId && r.purchaseDate < on).map((r) => r.id),
+    );
+    const receivable =
+      installments.filter((i) => onCard.has(i.receivableId)).reduce((s, i) => s + i.amount, 0) -
+      receivablePayments
+        .filter((p) => onCard.has(p.receivableId) && p.paidOn < on)
+        .reduce((s, p) => s + p.amount, 0);
     // Card debt as of `on`: what is recorded after each card's latest statement marked before `on`.
     let liabilities = 0;
     for (const c of cards) {
@@ -697,7 +751,7 @@ export function generateDemoSnapshot(options: SeedOptions): FinanceSnapshot {
           return (
             r?.cardAccountId === c.id &&
             r.purchaseDate < on &&
-            (throughDue === null || i.cardDueOn > throughDue)
+            (throughDue === null || (i.cardDueOn as IsoDate) > throughDue)
           );
         })
         .reduce((sum, i) => sum + i.amount, 0);
@@ -730,6 +784,7 @@ export function generateDemoSnapshot(options: SeedOptions): FinanceSnapshot {
     debtors: DEBTORS,
     receivables,
     installments,
+    receivablePayments,
     goals,
     contributions,
     savedMoves,

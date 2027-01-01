@@ -1,7 +1,9 @@
 /**
  * Net worth (FR-031, data-model.md):
  *   assets      = Σ opening balances of non-card accounts + Σ allocations to Investment
- *               + Σ goal contributions from Needs/Wants + Σ third-party installments still owed
+ *               + Σ goal contributions from Needs/Wants + Σ card installments third parties still owe
+ *                 (they offset the card's debt; money lent without a card doesn't count: the app
+ *                 doesn't know which account it left, spec 017 D6)
  *               + current available Needs and Wants (signed)
  *               + Saved total (spec 013: what saveSurplus took out of the available)
  *               − Σ net from Saved of completed purchase goals (spec 014: that money was spent;
@@ -27,7 +29,10 @@ export function computeNetWorth(s: FinanceSnapshot, asOf: IsoDate): NetWorth {
   for (const a of s.accounts) if (a.kind !== "credit_card") assets += a.openingBalance;
   for (const a of s.allocations) if (a.bucket === "investment") assets += a.amount;
   for (const c of s.contributions) if (c.sourceBucket !== "investment") assets += c.amount;
-  for (const n of s.installments) assets += Math.max(0, n.amount - n.collected);
+  const onCard = new Set(s.receivables.filter((r) => r.cardAccountId).map((r) => r.id));
+  for (const n of s.installments) {
+    if (onCard.has(n.receivableId)) assets += Math.max(0, n.amount - n.collected);
+  }
 
   const calendar = buildPayCalendar(s.settings, s.incomes);
   const sts = computeSafeToSpend({

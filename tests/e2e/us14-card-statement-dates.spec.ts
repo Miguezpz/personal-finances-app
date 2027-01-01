@@ -127,12 +127,16 @@ test.describe("US14 · MSI installments follow the card", { tag: "@live" }, () =
       p_installments: [1, 2, 3].map((seq) => ({ seq, amount_cents: 100_000, ...stale(seq) })),
     });
     expect(error).toBeNull();
+    // Spec 017: a payment covers the first installment.
+    const { data: purchase } = await userClient.from("receivables").select("id").single();
+    await userClient
+      .from("receivable_payments")
+      .insert({ receivable_id: purchase?.id as string, paid_on: today, amount_cents: 100_000 });
     const first = await admin
       .from("installments")
-      .update({ collected_cents: 100_000, collected_on: today, status: "collected" })
+      .select("due_on, card_due_on")
       .eq("user_id", owner.id)
       .eq("seq", 1)
-      .select("due_on, card_due_on")
       .single();
     const collected = first.data;
 

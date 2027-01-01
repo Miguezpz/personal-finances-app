@@ -1,5 +1,5 @@
 /**
- * Receivable (MSI for a third party) and collection forms (T098). Messages are i18n keys of the
+ * Receivable (MSI for a third party, or a loan) and payment forms (T098, spec 017). Messages are i18n keys of the
  * `receivables` namespace. The debtor is either an existing one or a new name.
  */
 import { z } from "zod";
@@ -24,6 +24,8 @@ const isoDate = z
 
 export const receivableFormSchema = z
   .object({
+    /** "card" = bought with my card; "loan" = money lent, no card (spec 017). */
+    kind: z.enum(["card", "loan"]),
     debtorId: z.string(),
     newDebtorName: z.string().trim().max(80, "debtorNameTooLong"),
     description: z.string().trim().min(1, "descriptionRequired").max(120, "descriptionTooLong"),
@@ -36,39 +38,39 @@ export const receivableFormSchema = z
       }
       return n;
     }),
-    cardAccountId: z.string().min(1, "cardRequired"),
+    cardAccountId: z.string(),
     purchaseDate: isoDate,
+    /** Loans only: the first collection date. */
+    firstDueOn: z.string(),
   })
   .superRefine((v, ctx) => {
-    if (!v.debtorId && !v.newDebtorName) {
-      ctx.addIssue({ code: "custom", path: ["debtorId"], message: "debtorRequired" });
-    }
+    const issue = (path: string, message: string) =>
+      ctx.addIssue({ code: "custom", path: [path], message });
+    if (!v.debtorId && !v.newDebtorName) issue("debtorId", "debtorRequired");
+    if (v.kind === "card" && !v.cardAccountId) issue("cardAccountId", "cardRequired");
+    if (v.kind === "loan" && !isIsoDate(v.firstDueOn)) issue("firstDueOn", "invalidDate");
   })
   .transform((v) => ({
     debtor: v.debtorId ? { id: v.debtorId as Uuid } : { name: v.newDebtorName },
     description: v.description,
     total: v.total,
     termMonths: v.termMonths,
-    cardAccountId: v.cardAccountId as Uuid,
+    cardAccountId: v.kind === "card" ? (v.cardAccountId as Uuid) : null,
     purchaseDate: v.purchaseDate,
+    firstDueOn: v.firstDueOn as IsoDate,
   }));
 
 export type ReceivableFormInput = z.input<typeof receivableFormSchema>;
 export type ReceivableFormOutput = z.output<typeof receivableFormSchema>;
 
-/** Recording a collection: full, partial (amount) or back to pending (FR-026). */
-export const collectionFormSchema = z
-  .object({
-    mode: z.enum(["full", "partial", "pending"]),
-    partialAmount: z.string(),
-    collectedOn: isoDate,
-  })
-  .superRefine((v, ctx) => {
-    if (v.mode !== "partial") return;
-    const parsed = parseMoneyInput(v.partialAmount);
-    if (parsed === null || parsed <= 0) {
-      ctx.addIssue({ code: "custom", path: ["partialAmount"], message: "invalidAmount" });
-    }
-  });
+/** One amount received from a debtor. The maximum (what is owed) is checked in the dialog. */
+export const paymentFormSchema = z.object({
+  amount: money,
+  paidOn: isoDate,
+  note: z.string().trim().max(200, "noteTooLong"),
+  /** "" = the whole debt. */
+  receivableId: z.string(),
+});
 
-export type CollectionFormInput = z.input<typeof collectionFormSchema>;
+export type PaymentFormInput = z.input<typeof paymentFormSchema>;
+export type PaymentFormOutput = z.output<typeof paymentFormSchema>;

@@ -46,6 +46,8 @@ select create_receivable(
   '{"debtor_id":"d0000000-0000-0000-0000-00000000000d","card_account_id":"a3000000-0000-0000-0000-000000000003",
     "description":"Phone","total_cents":1000,"term_months":1,"purchase_date":"2026-11-05"}',
   '[{"seq":1,"due_on":"2026-11-27","card_due_on":"2026-11-30","amount_cents":1000}]');
+insert into receivable_payments (receivable_id, paid_on, amount_cents)
+select id, '2026-11-27', 400 from receivables;
 insert into goals (id, kind, name, source_bucket, annual_cents, monthly_cents)
 values ('90000000-0000-0000-0000-000000000009', 'sinking_fund', 'Tax', 'needs', 1200, 100);
 insert into goal_contributions (goal_id, period_start, amount_cents, source_bucket)
@@ -94,13 +96,14 @@ select is(
      select count(*) from public.debtors            where user_id = 'cccccccc-0000-0000-0000-000000000003' union all
      select count(*) from public.receivables        where user_id = 'cccccccc-0000-0000-0000-000000000003' union all
      select count(*) from public.installments       where user_id = 'cccccccc-0000-0000-0000-000000000003' union all
+     select count(*) from public.receivable_payments where user_id = 'cccccccc-0000-0000-0000-000000000003' union all
      select count(*) from public.goals              where user_id = 'cccccccc-0000-0000-0000-000000000003' union all
      select count(*) from public.goal_contributions where user_id = 'cccccccc-0000-0000-0000-000000000003' union all
      select count(*) from public.net_worth_snapshots where user_id = 'cccccccc-0000-0000-0000-000000000003' union all
      select count(*) from public.expense_templates  where user_id = 'cccccccc-0000-0000-0000-000000000003' union all
      select count(*) from public.card_statement_marks where user_id = 'cccccccc-0000-0000-0000-000000000003') t),
   0,
-  'no row of the deleted user remains in any of the 19 tables'
+  'no row of the deleted user remains in any of the 20 tables'
 );
 
 select * from finish();

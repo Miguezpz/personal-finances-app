@@ -1,9 +1,9 @@
 /** Ephemeral UI state (T045, contracts/ui-store.ts; spec 008 contracts/ui-shell.md). Never persisted. */
 import { create } from "zustand";
-import type { Expense, Income } from "@/domain/types";
+import type { Expense, Income, Receivable, Uuid } from "@/domain/types";
 import type { ExpenseFormInput } from "@/features/expenses/schemas";
 import type { IncomeFormInput } from "@/features/income/schemas";
-import type { ReceivableFormInput } from "@/features/receivables/schemas";
+import type { PaymentFormInput, ReceivableFormInput } from "@/features/receivables/schemas";
 
 /**
  * The app-wide create/edit dialogs (spec 008, FR-009): each one is mounted once, by DialogHost, and
@@ -14,7 +14,8 @@ import type { ReceivableFormInput } from "@/features/receivables/schemas";
 export type CreateDialog =
   | { kind: "expense"; expense?: Expense | null; draft?: Partial<ExpenseFormInput> }
   | { kind: "income"; income?: Income | null; draft?: Partial<IncomeFormInput> }
-  | { kind: "receivable"; draft?: Partial<ReceivableFormInput> };
+  | { kind: "receivable"; receivable?: Receivable | null; draft?: Partial<ReceivableFormInput> }
+  | { kind: "payment"; debtorId: Uuid; receivableId?: Uuid; draft?: Partial<PaymentFormInput> };
 
 export type CreateDialogKind = CreateDialog["kind"];
 
