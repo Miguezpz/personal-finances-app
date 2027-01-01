@@ -1309,7 +1309,10 @@ La hace el dueño en su navegador. **Ningún archivo, texto, monto ni respuesta 
 
 ## 13. Avance
 
-- [ ] Fase 0 — Preparación y enmienda
+- [x] Fase 0 — Preparación y enmienda
+  - 2027-01-01 · `beca8c0` (constitución 1.1.0) y `2d97c26` (pdfjs-dist y excepción del input de archivo).
+  - Pruebas: typecheck, lint, format:check, 876 pruebas unitarias y check:no-uploads en verde. Un `<input type="file">` temporal en otro archivo hizo fallar el lint y el script; en `StatementFileInput.tsx` pasó ambos.
+  - Pendiente del CI: el resultado del pull request (pgTAP, contrato, build y e2e).
 - [ ] Fase 1 — Dominio y datos
 - [ ] Fase 2 — Página y captura a mano
 - [ ] Fase 3 — Archivos y prompt
