@@ -14,6 +14,7 @@ import { PageLoadError } from "@/components/data/PageQueryState";
 import { navIcon } from "@/components/layout/nav-items";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Money } from "@/components/money/Money";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,7 +32,10 @@ import { CardUseDialog } from "./CardUseDialog";
 import { DeleteStatementDialog } from "./DeleteStatementDialog";
 import { useImportQueue } from "./import/import-queue";
 import { useSharedCards, useUpdateMovements } from "./hooks";
+import { MonthActions } from "./MonthActions";
 import { MonthSummaryCard } from "./MonthSummaryCard";
+import { PaymentDialog } from "./PaymentDialog";
+import { PaymentList } from "./PaymentList";
 import { MovementDialog } from "./MovementDialog";
 import { MovementFilters } from "./MovementFilters";
 import { MovementList } from "./MovementList";
@@ -41,6 +45,7 @@ import {
   groupRows,
   isPending,
   monthRows,
+  pendingMonths,
   type MovementFilter,
   type MovementSort,
   type ViewRow,
@@ -118,6 +123,7 @@ type Dialog =
   | { kind: "movement"; movement: ViewRow | null }
   | { kind: "use"; card: Account }
   | { kind: "delete"; statement: SharedStatement }
+  | { kind: "payment" }
   | null;
 
 function MonthView({
@@ -156,10 +162,9 @@ function MonthView({
   // Archived cards only show in the months they have a statement.
   const cards = allCards.filter((c) => !c.archived || statements.some((s) => s.accountId === c.id));
   const rows = monthRows(data.statements, data.movements, month);
-  const summary = monthSummary(
-    rows,
-    data.payments.filter((p) => p.month === month),
-  );
+  const payments = data.payments.filter((p) => p.month === month);
+  const summary = monthSummary(rows, payments);
+  const owing = pendingMonths(data, month);
   const visible = filterRows(rows, { filter, query: search, cardId });
   const counts = {
     all: countFor(rows, "all", cardId),
@@ -267,7 +272,38 @@ function MonthView({
         </Button>
       </div>
 
-      <MonthSummaryCard summary={summary} />
+      <MonthSummaryCard
+        summary={summary}
+        actions={
+          <MonthActions
+            month={month}
+            today={today}
+            summary={summary}
+            rows={rows}
+            cards={cards}
+            onOtherAmount={() => setDialog({ kind: "payment" })}
+          />
+        }
+      />
+
+      {owing.length > 0 && (
+        <Alert data-testid="earlier-months">
+          <AlertDescription className="flex flex-wrap items-center gap-2">
+            {t("earlierMonths")}
+            {owing.map((m) => (
+              <Button
+                key={m}
+                variant="outline"
+                size="sm"
+                className="pointer-coarse:min-h-11"
+                onClick={() => setChosen(m)}
+              >
+                {formatMonth(m, locale, "long")}
+              </Button>
+            ))}
+          </AlertDescription>
+        </Alert>
+      )}
 
       <CardGrid
         cards={cards}
@@ -370,6 +406,8 @@ function MonthView({
         </details>
       )}
 
+      {payments.length > 0 && <PaymentList payments={payments} />}
+
       {statements.length > 0 && (
         <details className="rounded-lg border p-3 text-sm">
           <summary className="cursor-pointer font-medium pointer-coarse:min-h-11">
@@ -407,6 +445,14 @@ function MonthView({
           cards={cards.filter((c) => !c.archived)}
           receivables={receivables}
           defaultCardId={cardId ?? cards.find((c) => !c.archived)?.id ?? ""}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === "payment" && (
+        <PaymentDialog
+          month={month}
+          today={today}
+          pending={summary.pending}
           onClose={() => setDialog(null)}
         />
       )}

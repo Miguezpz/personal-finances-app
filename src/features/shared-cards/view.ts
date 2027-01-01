@@ -1,6 +1,6 @@
 /** Spec 018 · What the page shows for a month: filters, order and groups. Pure. */
-import { isSplittable } from "@/domain/shared-cards";
-import type { SharedMovement, SharedStatement } from "@/domain/shared-cards-types";
+import { isSplittable, monthSummary } from "@/domain/shared-cards";
+import type { SharedCardsData, SharedMovement, SharedStatement } from "@/domain/shared-cards-types";
 import type { IsoDate, Uuid } from "@/domain/types";
 
 export const FILTERS = ["all", "toReview", "mom", "me", "shared"] as const;
@@ -55,6 +55,23 @@ export function filterRows(
       matches[filter](m) &&
       (!needle || fold(`${m.description} ${m.note}`).includes(needle)),
   );
+}
+
+/** Earlier months where mom still owes something, oldest first. */
+export function pendingMonths(
+  data: Pick<SharedCardsData, "statements" | "movements" | "payments">,
+  before: IsoDate,
+): IsoDate[] {
+  const months = new Set(data.statements.map((s) => s.month).filter((m) => m < before));
+  return [...months].sort().filter((month) => {
+    const rows = monthRows(data.statements, data.movements, month);
+    return (
+      monthSummary(
+        rows,
+        data.payments.filter((p) => p.month === month),
+      ).pending > 0
+    );
+  });
 }
 
 export const countFor = (rows: readonly ViewRow[], filter: MovementFilter, cardId: Uuid | null) =>

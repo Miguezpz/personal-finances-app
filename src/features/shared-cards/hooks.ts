@@ -18,6 +18,7 @@ import type {
   SharedCardsData,
   SharedCardUse,
   SharedMovement,
+  SharedPayment,
   SharedStatement,
 } from "@/domain/shared-cards-types";
 import type { IsoDate, Uuid } from "@/domain/types";
@@ -132,4 +133,16 @@ export const useSaveCardUse = () =>
       ...d,
       uses: [...d.uses.filter((u) => u.accountId !== use.accountId), use],
     }),
+  });
+
+export const useAddPayment = () =>
+  useChange<Omit<SharedPayment, "id">, SharedPayment>({
+    run: (p, payment) => p.sharedCards.addPayment(payment),
+    apply: (d, payment) => ({ ...d, payments: [...d.payments, payment] }),
+  });
+
+export const useRemovePayment = () =>
+  useChange<Uuid, void>({
+    run: (p, id) => p.sharedCards.removePayment(id),
+    apply: (d, _r, id) => ({ ...d, payments: d.payments.filter((p) => p.id !== id) }),
   });

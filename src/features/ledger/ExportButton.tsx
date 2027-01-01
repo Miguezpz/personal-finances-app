@@ -53,7 +53,7 @@ export function ExportButton({ entries }: Props) {
   async function exportBackup() {
     if (!snapshot) return;
     // Spec 016: the private Work section joins the backup where it exists (loaded on demand).
-    const { files, workFailed } = await buildBackupFiles({
+    const { files, workFailed, sharedFailed } = await buildBackupFiles({
       snapshot,
       names,
       today,
@@ -64,15 +64,23 @@ export function ExportButton({ entries }: Props) {
               queryFn: () => provider.work.load(),
             })
         : null,
+      loadShared: provider.capabilities.sharedCards
+        ? () =>
+            queryClient.fetchQuery({
+              queryKey: queryKeys.sharedCards,
+              queryFn: () => provider.sharedCards.load(),
+            })
+        : null,
     });
     const zip = createZip(files, new Date());
     downloadBlob(
       `personal-finances-${today}.zip`,
       new Blob([zip as Uint8Array<ArrayBuffer>], { type: "application/zip" }),
     );
-    // Never drop the Work section silently: the backup is still useful, but say what's missing.
+    // Never drop a section silently: the backup is still useful, but say what's missing.
     if (workFailed) toast.warning(t("exportWorkFailed"));
-    else toast.success(t("exported"));
+    if (sharedFailed) toast.warning(t("exportSharedFailed"));
+    if (!workFailed && !sharedFailed) toast.success(t("exported"));
   }
 
   return (

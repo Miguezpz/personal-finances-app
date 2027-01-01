@@ -8,7 +8,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import type { MonthSummary } from "@/domain/shared-cards";
 import { cents } from "@/domain/money";
 
-export function MonthSummaryCard({ summary }: { summary: MonthSummary }) {
+export function MonthSummaryCard({
+  summary,
+  actions,
+}: {
+  summary: MonthSummary;
+  actions: ReactNode;
+}) {
   const t = useTranslations("sharedCards");
   const over = summary.pending < 0;
   const item = (label: string, value: ReactNode, testId: string) => (
@@ -35,6 +41,7 @@ export function MonthSummaryCard({ summary }: { summary: MonthSummary }) {
             ? t("allReviewed")
             : t("pendingReview", { toReview: summary.toReview, suggested: summary.suggested })}
         </p>
+        {actions}
       </CardContent>
     </Card>
   );

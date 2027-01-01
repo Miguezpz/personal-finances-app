@@ -794,7 +794,8 @@
     "presetsLabel": "Periodos rápidos",
     "search": "Buscar en notas",
     "searchPlaceholder": "Buscar…",
-    "exportWorkFailed": "El respaldo se guardó sin la sección Trabajo porque no se pudo cargar. Inténtalo de nuevo."
+    "exportWorkFailed": "El respaldo se guardó sin la sección Trabajo porque no se pudo cargar. Inténtalo de nuevo.",
+    "exportSharedFailed": "El respaldo se guardó sin Cuentas con mamá porque no se pudo cargar. Inténtalo de nuevo."
   },
   "privacy": {
     "toggle": "Modo privacidad",
@@ -1274,6 +1275,21 @@
     "saveMatching": "Guardar los que cuadran ({count})",
     "savedStatements": "{count, plural, one {# estado guardado} other {# estados guardados}}",
     "saveStatementsFailed": "{count, plural, one {No se pudo guardar # estado} other {No se pudieron guardar # estados}}",
-    "goToSharedCards": "Ver las compras"
+    "goToSharedCards": "Ver las compras",
+    "markTransferred": "Marcar transferido",
+    "otherAmount": "Registrar otro monto",
+    "copySummary": "Copiar resumen",
+    "copySummaryMasked": "Quita el modo privacidad para copiar el resumen.",
+    "copyByHand": "El navegador no permitió copiar. Copia el texto seleccionado.",
+    "summaryCopied": "Resumen copiado",
+    "summaryHeading": "Tarjetas, {month}",
+    "partOf": "{share} de {amount}",
+    "totalToTransfer": "Total a transferir",
+    "recordPayment": "Registrar transferencia",
+    "paymentSaved": "Transferencia registrada",
+    "markedWithPending": "{count, plural, one {Registrado. Queda # compra por revisar.} other {Registrado. Quedan # compras por revisar.}}",
+    "momPayments": "Pagos de mamá ({count})",
+    "deletePayment": "Eliminar el pago del {date}",
+    "earlierMonths": "Meses anteriores con saldo:"
   }
 }

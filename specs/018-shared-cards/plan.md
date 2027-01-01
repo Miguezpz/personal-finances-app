@@ -1331,7 +1331,10 @@ La hace el dueño en su navegador. **Ningún archivo, texto, monto ni respuesta 
   - Ajuste sobre el plan: el número de cada id (`LOTE-n`) sale del orden en que se agregó el archivo, para que quitar otro no lo cambie. Un estado incompleto no se puede guardar.
   - Pruebas: typecheck, lint, format:check, 968 pruebas unitarias y check:no-uploads en verde. Recorrido en el navegador con datos ficticios: PDF con contraseña, prompt, pegar, guardar, marcar y total de mamá, sin errores de consola (guardado simulado en memoria).
   - Pendiente del CI: build, e2e y aislamiento de la demo.
-- [ ] Fase 5 — Pagos, resumen y respaldo
+- [x] Fase 5 — Pagos, resumen y respaldo
+  - 2027-01-01 · commit `feat(spec-018): transfers, summary and backup`.
+  - Pruebas: typecheck, lint, format:check, 977 pruebas unitarias y check:no-uploads en verde (pagos parciales, pago de más, deshacer, resumen en los dos idiomas, CSV y respaldo con falla).
+  - Pendiente del CI: build, e2e y aislamiento de la demo.
 - [ ] Fase 6 — Cierre
 - [ ] Fase 7 — Estados reales, con el dueño
 

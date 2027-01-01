@@ -42,6 +42,26 @@ export const movementFormSchema = z
 export type MovementFormInput = z.input<typeof movementFormSchema>;
 export type MovementFormOutput = z.output<typeof movementFormSchema>;
 
+/** A transfer from mom. */
+export const paymentFormSchema = z.object({
+  amount: z.string().transform((value, ctx) => {
+    const parsed = parseMoneyInput(value);
+    if (parsed === null || parsed <= 0) {
+      ctx.addIssue({ code: "custom", message: "invalidAmount" });
+      return z.NEVER;
+    }
+    return parsed;
+  }),
+  paidOn: z
+    .string()
+    .refine(isIsoDate, "invalidDate")
+    .transform((v) => v as IsoDate),
+  note: z.string().trim().max(200, "noteTooLong"),
+});
+
+export type PaymentFormInput = z.input<typeof paymentFormSchema>;
+export type PaymentFormOutput = z.output<typeof paymentFormSchema>;
+
 /** "Mom pays" of a shared purchase, typed positive. "" = half (null). */
 export function parseMomShare(
   value: string,

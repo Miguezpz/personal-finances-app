@@ -794,7 +794,8 @@
     "presetsLabel": "Quick periods",
     "search": "Search notes",
     "searchPlaceholder": "Search…",
-    "exportWorkFailed": "The backup was saved without the Work section: it couldn't be loaded. Try again."
+    "exportWorkFailed": "The backup was saved without the Work section: it couldn't be loaded. Try again.",
+    "exportSharedFailed": "The backup was saved without Shared with Mom: it couldn't be loaded. Try again."
   },
   "privacy": {
     "toggle": "Privacy mode",
@@ -1274,6 +1275,21 @@
     "saveMatching": "Save the ones that match ({count})",
     "savedStatements": "{count, plural, one {# statement saved} other {# statements saved}}",
     "saveStatementsFailed": "{count, plural, one {# statement couldn't be saved} other {# statements couldn't be saved}}",
-    "goToSharedCards": "See the purchases"
+    "goToSharedCards": "See the purchases",
+    "markTransferred": "Mark as transferred",
+    "otherAmount": "Record another amount",
+    "copySummary": "Copy summary",
+    "copySummaryMasked": "Turn off privacy mode to copy the summary.",
+    "copyByHand": "The browser didn't allow copying. Copy the selected text.",
+    "summaryCopied": "Summary copied",
+    "summaryHeading": "Cards, {month}",
+    "partOf": "{share} of {amount}",
+    "totalToTransfer": "Total to transfer",
+    "recordPayment": "Record a transfer",
+    "paymentSaved": "Transfer recorded",
+    "markedWithPending": "{count, plural, one {Recorded. # purchase is still to review.} other {Recorded. # purchases are still to review.}}",
+    "momPayments": "Mom's transfers ({count})",
+    "deletePayment": "Delete the transfer of {date}",
+    "earlierMonths": "Earlier months with a balance:"
   }
 }
