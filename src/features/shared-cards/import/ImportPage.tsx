@@ -17,22 +17,31 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useDataProvider } from "@/data/context";
 import { useFinanceSnapshot } from "@/data/useFinanceSnapshot";
 import { buildPrompt } from "@/domain/statement-prompt";
+import type { SharedCardsData } from "@/domain/shared-cards-types";
 import type { Account, FinanceSnapshot } from "@/domain/types";
+import { AnswerStep } from "./AnswerStep";
 import { buildStatements, MAX_STATEMENTS } from "./batch";
 import { FilesStep } from "./FilesStep";
 import { loadHiddenWords, saveHiddenWords, splitHiddenWords } from "./hidden-words";
 import { useImportQueue } from "./import-queue";
 import { PasswordDialog } from "./PasswordDialog";
 import { PromptStep } from "./PromptStep";
+import type { Collections } from "./review";
 import { useImportBatch } from "./use-import-batch";
+import { useSharedCards } from "../hooks";
 
-const selectCards = (s: FinanceSnapshot) => s.accounts.filter((a) => a.kind === "credit_card");
+const selectBasics = (s: FinanceSnapshot) => ({
+  cards: s.accounts.filter((a) => a.kind === "credit_card"),
+  receivables: s.receivables,
+  installments: s.installments,
+});
 
 export function ImportPage() {
   const t = useTranslations("sharedCards");
   const available = useDataProvider().capabilities.sharedCards;
-  const cards = useFinanceSnapshot(selectCards);
-  const active = useMemo(() => cards.data?.filter((c) => !c.archived), [cards.data]);
+  const basics = useFinanceSnapshot(selectBasics);
+  const stored = useSharedCards();
+  const active = useMemo(() => basics.data?.cards.filter((c) => !c.archived), [basics.data]);
 
   const shell = (children: ReactNode) => (
     <section className="flex flex-col gap-6">
@@ -52,8 +61,16 @@ export function ImportPage() {
         {t("notAvailable")}
       </EmptyState>,
     );
-  if (cards.isError) return shell(<PageLoadError onRetry={() => void cards.refetch()} />);
-  if (!active)
+  if (basics.isError || stored.isError)
+    return shell(
+      <PageLoadError
+        onRetry={() => {
+          void basics.refetch();
+          void stored.refetch();
+        }}
+      />,
+    );
+  if (!active || !basics.data || !stored.data)
     return shell(
       <div aria-busy="true">
         <Skeleton className="h-48" />
@@ -72,10 +89,18 @@ export function ImportPage() {
         {t("noCards")}
       </EmptyState>,
     );
-  return shell(<Import cards={active} />);
+  return shell(<Import cards={active} data={stored.data} collections={basics.data} />);
 }
 
-function Import({ cards }: { cards: readonly Account[] }) {
+function Import({
+  cards,
+  data,
+  collections,
+}: {
+  cards: readonly Account[];
+  data: SharedCardsData;
+  collections: Collections;
+}) {
   const t = useTranslations("sharedCards");
   const { batch, files, add, remove, setCard, password, submitPassword, cancelPassword } =
     useImportBatch(cards);
@@ -116,6 +141,14 @@ function Import({ cards }: { cards: readonly Account[] }) {
           />
         )
       )}
+
+      <AnswerStep
+        batch={batch}
+        expected={statements}
+        cards={cards}
+        data={data}
+        collections={collections}
+      />
 
       {password && (
         <PasswordDialog request={password} onSubmit={submitPassword} onCancel={cancelPassword} />

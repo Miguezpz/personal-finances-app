@@ -195,8 +195,9 @@ describe("helpers", () => {
   });
 
   it("numbers the statements with the batch id", () => {
-    const file = (key: string): ImportFile => ({
+    const file = (key: string, seq: number): ImportFile => ({
       key,
+      seq,
       name: `${key}.csv`,
       kind: "text",
       status: "ready",
@@ -205,7 +206,7 @@ describe("helpers", () => {
       cardId: "",
       progress: "",
     });
-    expect(buildStatements([file("a"), file("b")], [], [], "K7Q").map((s) => s.id)).toEqual([
+    expect(buildStatements([file("a", 1), file("b", 2)], [], [], "K7Q").map((s) => s.id)).toEqual([
       "K7Q-1",
       "K7Q-2",
     ]);

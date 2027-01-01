@@ -22,6 +22,8 @@ export type FileError =
 
 export interface ImportFile {
   key: string;
+  /** Order in which it was added; names its statement, so removing another file doesn't. */
+  seq: number;
   name: string;
   kind: FileKind | null;
   status: "reading" | "ready" | "error";
@@ -72,11 +74,11 @@ export function buildStatements(
     const key = file.kind === "image" ? `card:${file.cardId}` : file.key;
     groups.set(key, [...(groups.get(key) ?? []), file]);
   }
-  return [...groups.values()].map((group, i) => {
+  return [...groups.values()].map((group) => {
     const [first] = group as [ImportFile, ...ImportFile[]];
     const card = cards.find((c) => c.id === first.cardId);
     return {
-      id: `${batch}-${i + 1}`,
+      id: `${batch}-${Math.min(...group.map((f) => f.seq))}`,
       cardId: first.cardId,
       card: card ? mask(card.name) : null,
       pages: first.pages ? first.pages.map(mask) : null,

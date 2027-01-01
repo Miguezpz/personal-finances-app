@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { d, emptySnapshot, makeCard } from "../../utils/fixtures";
 import { renderWithProviders } from "../../utils/renderWithProviders";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
 const CARD: Account = makeCard({ id: "card-1" as Uuid, name: "Demo Card", cutOffDay: 12 });

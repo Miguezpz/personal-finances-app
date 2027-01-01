@@ -4,8 +4,9 @@
  * Spec 018 · Shared cards: one month at a time, mom's total, the cards and every purchase.
  * Hidden in the demo through capabilities.sharedCards.
  */
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileUp, Plus } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -28,6 +29,7 @@ import { selectLocale, usePreferences } from "@/store/preferences";
 import { CardGrid } from "./CardGrid";
 import { CardUseDialog } from "./CardUseDialog";
 import { DeleteStatementDialog } from "./DeleteStatementDialog";
+import { useImportQueue } from "./import/import-queue";
 import { useSharedCards, useUpdateMovements } from "./hooks";
 import { MonthSummaryCard } from "./MonthSummaryCard";
 import { MovementDialog } from "./MovementDialog";
@@ -134,6 +136,7 @@ function MonthView({
   const locale = usePreferences(selectLocale);
   const today = useToday();
   const update = useUpdateMovements();
+  const router = useRouter();
 
   // Opens on the newest month with statements, or the current one.
   const latest = data.statements
@@ -211,9 +214,34 @@ function MonthView({
     </Button>
   );
 
+  const importLink = (variant: "cta" | "outline") => (
+    <Button asChild variant={variant}>
+      <Link href="/shared-cards/import">
+        <FileUp aria-hidden="true" />
+        {t("import")}
+      </Link>
+    </Button>
+  );
+
   return (
-    <section className="flex flex-col gap-6">
-      {header(addButton)}
+    <section
+      className="flex flex-col gap-6"
+      data-testid="shared-month"
+      // Dropping statements here takes them to the import.
+      onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
+      onDrop={(e) => {
+        if (e.dataTransfer.files.length === 0) return;
+        e.preventDefault();
+        useImportQueue.getState().push(Array.from(e.dataTransfer.files));
+        router.push("/shared-cards/import");
+      }}
+    >
+      {header(
+        <>
+          {addButton}
+          {importLink("cta")}
+        </>,
+      )}
 
       <div className="flex items-center justify-between gap-2 sm:justify-start">
         <Button
@@ -253,7 +281,15 @@ function MonthView({
       />
 
       {rows.length === 0 ? (
-        <EmptyState icon={navIcon("/shared-cards")} action={addButton}>
+        <EmptyState
+          icon={navIcon("/shared-cards")}
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              {importLink("outline")}
+              {addButton}
+            </div>
+          }
+        >
           {t("emptyMonth")}
         </EmptyState>
       ) : (

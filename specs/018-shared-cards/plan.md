@@ -1326,7 +1326,11 @@ La hace el dueño en su navegador. **Ningún archivo, texto, monto ni respuesta 
   - 2027-01-01 · commit `feat(spec-018): read statements and build the prompt`.
   - Pruebas: typecheck, lint, format:check, 950 pruebas unitarias, check:no-uploads y check:demo-bundle en verde. En un build de producción con la CSP real, dos PDF ficticios (uno con contraseña, probada mal y bien) dieron un prompt con los datos ocultos; pdf.js no se descarga hasta elegir un archivo.
   - Pendiente del CI: build, e2e y aislamiento de la demo.
-- [ ] Fase 4 — Respuesta, revisión y guardado
+- [x] Fase 4 — Respuesta, revisión y guardado
+  - 2027-01-01 · commit `feat(spec-018): review and save the AI's answer`.
+  - Ajuste sobre el plan: el número de cada id (`LOTE-n`) sale del orden en que se agregó el archivo, para que quitar otro no lo cambie. Un estado incompleto no se puede guardar.
+  - Pruebas: typecheck, lint, format:check, 968 pruebas unitarias y check:no-uploads en verde. Recorrido en el navegador con datos ficticios: PDF con contraseña, prompt, pegar, guardar, marcar y total de mamá, sin errores de consola (guardado simulado en memoria).
+  - Pendiente del CI: build, e2e y aislamiento de la demo.
 - [ ] Fase 5 — Pagos, resumen y respaldo
 - [ ] Fase 6 — Cierre
 - [ ] Fase 7 — Estados reales, con el dueño

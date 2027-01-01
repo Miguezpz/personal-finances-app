@@ -53,6 +53,7 @@ export function useImportBatch(cards: readonly Account[]) {
   const removed = useRef(new Set<string>());
   const chain = useRef<Promise<void>>(Promise.resolve());
   const images = useRef(0);
+  const added = useRef(0);
   const cardsRef = useRef(cards);
   useEffect(() => {
     cardsRef.current = cards;
@@ -101,6 +102,7 @@ export function useImportBatch(cards: readonly Account[]) {
       for (const file of incoming) {
         const key = crypto.randomUUID();
         const kind = kindOf(file.name);
+        const seq = ++added.current;
         const error: FileError | null = !kind
           ? "unsupported"
           : kind === "image" && ++images.current > MAX_IMAGES
@@ -110,6 +112,7 @@ export function useImportBatch(cards: readonly Account[]) {
           ...all,
           {
             key,
+            seq,
             name: file.name,
             kind,
             status: error ? "error" : "reading",
