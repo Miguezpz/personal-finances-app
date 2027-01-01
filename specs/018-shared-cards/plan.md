@@ -1336,6 +1336,9 @@ La hace el dueño en su navegador. **Ningún archivo, texto, monto ni respuesta 
   - Pruebas: typecheck, lint, format:check, 977 pruebas unitarias y check:no-uploads en verde (pagos parciales, pago de más, deshacer, resumen en los dos idiomas, CSV y respaldo con falla).
   - Pendiente del CI: build, e2e y aislamiento de la demo.
 - [ ] Fase 6 — Cierre
+  - 2027-01-01 · commit `docs(spec-018): e2e, README and deploy notes`.
+  - Pruebas: typecheck, lint, format:check y `us21` en modo demo (en y es) en verde.
+  - Pendiente: CI del pull request en verde (incluye el recorrido `@live`, que aún no ha corrido) y, tras fusionar con permiso, comprobar el despliegue por SHA completo.
 - [ ] Fase 7 — Estados reales, con el dueño
 
 Al cerrar una fase, márcala y anota debajo la fecha, el commit, las pruebas corridas y lo que quedó pendiente del CI.

@@ -106,6 +106,10 @@ NEXT_PUBLIC_DEMO_MODE=true pnpm build && pnpm check:demo-bundle
   app en varias pestañas no duplica nada.
 - **Nuevas migraciones**: después de agregar un archivo en `supabase/migrations`, probar en local
   (`pnpm db:reset && pnpm db:test && pnpm test:contract:local`) y luego `pnpm exec supabase db push`.
+- **Migración 0018 (spec 018: cuentas con mamá)**: crea cuatro tablas `shared_*` con RLS forzado, la
+  política de dueño y sin acceso para `anon`, más la función que guarda un estado completo. No cambia
+  tablas existentes ni requiere variables nuevas. La migración va **antes** del despliegue. Aplicada
+  en la nube el 2027-01-01; el MCP la registró con versión de fecha y se renombró a `0018`.
 - **Migración 0011 (spec 011: "Ya la pagué")**: crea `card_statement_marks` con RLS forzado, la
   política de dueño y sin `update`. Agrega `private.legacy_statement_cut_off` y convierte cada
   `card_payments` existente en la marca del corte que pagaba. `card_payments` no se toca, pero la app
