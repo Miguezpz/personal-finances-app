@@ -1318,6 +1318,7 @@ La hace el dueño en su navegador. **Ningún archivo, texto, monto ni respuesta 
   - Migración 0018 aplicada en la nube antes de fusionar; el MCP la registró con versión de fecha y se renombró a `0018`. Verificada en solo lectura: 4 tablas con RLS forzado, una política cada una, sin acceso para `anon` y vacías. `get_advisors` sin avisos nuevos. Tipos generados.
   - Pruebas: typecheck, lint, format:check, 895 pruebas unitarias y check:no-uploads en verde.
   - Pendiente del CI: pgTAP (`shared-cards.test.sql`, conteo de 31 tablas), contrato en Supabase y demo, e2e y aislamiento de la demo.
+  - CI de `f917f23` en verde (pgTAP, contrato, build, e2e y previews).
 - [x] Fase 2 — Página y captura a mano
   - 2027-01-01 · commit `feat(spec-018): shared cards page and manual entry`.
   - Pruebas: typecheck, lint, format:check, 918 pruebas unitarias y check:no-uploads en verde. Revisión visual con datos ficticios en inglés (escritorio) y español (375 px), sin desbordamiento.
