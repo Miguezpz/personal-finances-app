@@ -12,6 +12,7 @@ planes gratuitos de Vercel y Supabase y APIs públicas gratuitas.
   conversiones de divisa MUST evaluarse del lado del cliente.
 - Los datos MUST ser puramente relacionales (texto y números). MUST NOT habilitarse la subida de
   imágenes ni archivos, para respetar el límite de 1 GB de almacenamiento de Supabase.
+- Excepción (spec 018): la sección "Cuentas con mamá" MAY leer archivos locales dentro del navegador para extraer su texto. El archivo, su texto y su contraseña MUST NOT subirse, guardarse ni registrarse.
 - La app MUST incluir una función "Exportar Datos" (CSV o Excel) del historial completo como
   respaldo manual.
 - La UI MUST manejar con resiliencia el "cold start" de la base de datos (estados de carga y
@@ -75,6 +76,7 @@ arquitectura.
   datos almacenados.
 - Los datos financieros MUST NOT enviarse a servicios de terceros; las únicas llamadas
   externas permitidas son consultas de tipos de cambio que no incluyan datos del usuario.
+- Excepción (spec 018): la app MAY preparar un texto con datos financieros para que el propietario lo copie por su cuenta a la herramienta que elija. La app MUST NOT enviarlo, MUST ocultar antes números de tarjeta, CLABE, RFC y CURP, y MUST mostrar el texto antes de copiarlo.
 - MUST NOT incluirse analítica, telemetría o logging que contenga montos o datos personales.
 
 Rationale: permite uso seguro en lugares públicos y mantiene el control de los datos
@@ -135,4 +137,4 @@ inmutables en su intención; solo pueden enmendarse mediante el procedimiento si
   añadida MUST justificarse.
 - **Guía de desarrollo**: usar `project-resume.md` como referencia de requerimientos funcionales.
 
-**Version**: 1.0.0 | **Ratified**: 2026-10-31 | **Last Amended**: 2026-10-31
+**Version**: 1.1.0 | **Ratified**: 2026-10-31 | **Last Amended**: 2027-01-01
