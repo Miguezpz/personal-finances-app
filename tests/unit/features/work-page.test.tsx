@@ -95,7 +95,7 @@ function liveProvider(): DataProvider & {
   const saveRate = vi.fn();
   return {
     ...base,
-    capabilities: { canWrite: true, work: true },
+    capabilities: { canWrite: true, work: true, sharedCards: false },
     work: { ...base.work, load: async () => data, savePeriod, removePeriod, saveRate },
     savePeriod,
     removePeriod,

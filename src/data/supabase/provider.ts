@@ -19,6 +19,7 @@ import { createIncomesRepository } from "./repos/incomes";
 import { createReceivablesRepository } from "./repos/receivables";
 import { createRulesRepository } from "./repos/rules";
 import { createSettingsRepository } from "./repos/settings";
+import { createSharedCardsRepository } from "./repos/shared-cards";
 import { createTaxonomyRepository } from "./repos/taxonomy";
 import { createWorkRepository } from "./repos/work";
 
@@ -46,7 +47,7 @@ export function createSupabaseProvider(options: SupabaseProviderOptions = {}): D
 
   return {
     mode: "live",
-    capabilities: { canWrite: true, work: true },
+    capabilities: { canWrite: true, work: true, sharedCards: true },
     auth: createSupabaseAuth(db),
     settings,
     accounts,
@@ -62,6 +63,7 @@ export function createSupabaseProvider(options: SupabaseProviderOptions = {}): D
     netWorth,
     ledger,
     work: createWorkRepository(db),
+    sharedCards: createSharedCardsRepository(db),
 
     /** The whole history in one parallel batch (each table paged past PostgREST's max_rows). */
     async loadSnapshot(): Promise<FinanceSnapshot> {

@@ -1312,8 +1312,12 @@ La hace el dueño en su navegador. **Ningún archivo, texto, monto ni respuesta 
 - [x] Fase 0 — Preparación y enmienda
   - 2027-01-01 · `beca8c0` (constitución 1.1.0) y `2d97c26` (pdfjs-dist y excepción del input de archivo).
   - Pruebas: typecheck, lint, format:check, 876 pruebas unitarias y check:no-uploads en verde. Un `<input type="file">` temporal en otro archivo hizo fallar el lint y el script; en `StatementFileInput.tsx` pasó ambos.
-  - Pendiente del CI: el resultado del pull request (pgTAP, contrato, build y e2e).
-- [ ] Fase 1 — Dominio y datos
+  - CI del pull request en verde (pgTAP, contrato, build, e2e y previews).
+- [x] Fase 1 — Dominio y datos
+  - 2027-01-01 · commit `feat(spec-018): domain and data layer`.
+  - Migración 0018 aplicada en la nube antes de fusionar; el MCP la registró con versión de fecha y se renombró a `0018`. Verificada en solo lectura: 4 tablas con RLS forzado, una política cada una, sin acceso para `anon` y vacías. `get_advisors` sin avisos nuevos. Tipos generados.
+  - Pruebas: typecheck, lint, format:check, 895 pruebas unitarias y check:no-uploads en verde.
+  - Pendiente del CI: pgTAP (`shared-cards.test.sql`, conteo de 31 tablas), contrato en Supabase y demo, e2e y aislamiento de la demo.
 - [ ] Fase 2 — Página y captura a mano
 - [ ] Fase 3 — Archivos y prompt
 - [ ] Fase 4 — Respuesta, revisión y guardado

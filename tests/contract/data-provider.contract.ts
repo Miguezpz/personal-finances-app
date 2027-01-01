@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildLedger } from "@/domain/ledger";
 import { bps, cents } from "@/domain/money";
 import type { FinanceSnapshot, IsoDate, Uuid } from "@/domain/types";
+import { EMPTY_SHARED_CARDS } from "@/domain/shared-cards-types";
 import { EMPTY_WORK_DATA } from "@/domain/work-types";
 import {
   DemoReadOnlyError,
@@ -306,6 +307,11 @@ export function runDataProviderContract(
     it("spec 016: the Work section exists only where the provider can write", async () => {
       expect(provider.capabilities.work).toBe(options.canWrite);
       if (!options.canWrite) expect(await provider.work.load()).toEqual(EMPTY_WORK_DATA);
+    });
+
+    it("spec 018: shared cards exist only where the provider can write", async () => {
+      expect(provider.capabilities.sharedCards).toBe(options.canWrite);
+      if (!options.canWrite) expect(await provider.sharedCards.load()).toEqual(EMPTY_SHARED_CARDS);
     });
 
     it("loadSnapshot returns valid domain types with every foreign key resolved", async () => {
@@ -626,6 +632,76 @@ export function runDataProviderContract(
 
         await w.removePeriod(period.id);
         expect((await w.load()).periods).toEqual([]);
+      });
+
+      it("sharedCards: by hand, import over it, mark, pay and remove (spec 018)", async () => {
+        const s = provider.sharedCards;
+        const card = (await provider.accounts.list()).find((a) => a.kind === "credit_card");
+        if (!card) throw new Error("seed missing");
+        const movement = {
+          occurredOn: d("2026-09-20"),
+          description: "Demo Store",
+          kind: "purchase",
+          amount: cents(80_050),
+          installmentNo: null,
+          installmentCount: null,
+          owner: null,
+          suggested: false,
+          momShare: null,
+          note: "",
+          manual: false,
+          hidden: false,
+          receivableId: null,
+        } as const;
+
+        await s.saveCardUse({ accountId: card.id, usedBy: "both" });
+        await s.saveCardUse({ accountId: card.id, usedBy: "mom" });
+
+        const byHand = await s.addMovement(
+          { accountId: card.id, month: d("2026-10-01") },
+          movement,
+        );
+        expect(byHand.statement).toMatchObject({ cutOffOn: null, importedAt: null });
+        expect(byHand.movement).toMatchObject({ manual: true, amount: 80_050 });
+
+        const saved = await s.saveStatement({
+          accountId: card.id,
+          cutOffOn: d("2026-10-12"),
+          dueOn: d("2026-11-01"),
+          balance: cents(95_050),
+          charges: null,
+          fileName: "demo.pdf",
+          movements: [
+            movement,
+            { ...movement, description: "Example Cafe", amount: cents(15_000) },
+          ],
+        });
+        expect(saved.statement.id).toBe(byHand.statement.id);
+        expect(saved.movements.map((m) => m.description)).toEqual(["Demo Store", "Example Cafe"]);
+
+        const ids = saved.movements.map((m) => m.id);
+        const marked = await s.updateMovements(ids, { owner: "shared" });
+        expect(marked.map((m) => m.owner)).toEqual(["shared", "shared"]);
+        const [custom] = await s.updateMovements([ids[0]!], { momShare: cents(100), note: "n" });
+        expect(custom).toMatchObject({ owner: "shared", momShare: 100, note: "n" });
+
+        const payment = await s.addPayment({
+          month: d("2026-10-01"),
+          paidOn: d("2026-10-20"),
+          amount: cents(40_000),
+          note: "",
+        });
+
+        const loaded = await s.load();
+        expect(loaded.uses).toEqual([{ accountId: card.id, usedBy: "mom" }]);
+        expect(loaded.statements.map((x) => x.id)).toEqual([saved.statement.id]);
+        expect(loaded.movements).toHaveLength(2);
+        expect(loaded.payments).toEqual([payment]);
+
+        await s.removePayment(payment.id);
+        await s.removeStatement(saved.statement.id);
+        const after = await s.load();
+        expect([after.statements, after.movements, after.payments]).toEqual([[], [], []]);
       });
 
       it("settings.update round-trips saveSurplus (spec 013)", async () => {
@@ -1280,6 +1356,14 @@ export function runDataProviderContract(
           ["work.removeAllowance", () => p.work.removeAllowance(anyId)],
           ["work.savePeriod", () => p.work.savePeriod({ id: null } as never)],
           ["work.removePeriod", () => p.work.removePeriod(anyId)],
+          // Spec 018: shared cards are read-only (and empty) too.
+          ["sharedCards.saveCardUse", () => p.sharedCards.saveCardUse({} as never)],
+          ["sharedCards.saveStatement", () => p.sharedCards.saveStatement({} as never)],
+          ["sharedCards.removeStatement", () => p.sharedCards.removeStatement(anyId)],
+          ["sharedCards.addMovement", () => p.sharedCards.addMovement({} as never, {} as never)],
+          ["sharedCards.updateMovements", () => p.sharedCards.updateMovements([anyId], {})],
+          ["sharedCards.addPayment", () => p.sharedCards.addPayment({} as never)],
+          ["sharedCards.removePayment", () => p.sharedCards.removePayment(anyId)],
         ];
         for (const [name, write] of writes) {
           const error = await write().then(

@@ -32,7 +32,7 @@ function writableProvider(canWrite = true) {
   }));
   const provider: DataProvider = {
     ...base,
-    capabilities: { canWrite, work: false },
+    capabilities: { canWrite, work: false, sharedCards: false },
     goals: { ...base.goals, addContributions },
     netWorth: { ...base.netWorth, upsertMonthly },
   };

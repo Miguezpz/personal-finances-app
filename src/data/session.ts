@@ -34,6 +34,7 @@ export function useAuthSync() {
         if (!session) {
           queryClient.removeQueries({ queryKey: queryKeys.snapshot });
           queryClient.removeQueries({ queryKey: queryKeys.work });
+          queryClient.removeQueries({ queryKey: queryKeys.sharedCards });
         }
       }),
     [provider, queryClient],
