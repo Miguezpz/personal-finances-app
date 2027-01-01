@@ -1322,7 +1322,10 @@ La hace el dueño en su navegador. **Ningún archivo, texto, monto ni respuesta 
   - 2027-01-01 · commit `feat(spec-018): shared cards page and manual entry`.
   - Pruebas: typecheck, lint, format:check, 918 pruebas unitarias y check:no-uploads en verde. Revisión visual con datos ficticios en inglés (escritorio) y español (375 px), sin desbordamiento.
   - Pendiente del CI: build, e2e y aislamiento de la demo.
-- [ ] Fase 3 — Archivos y prompt
+- [x] Fase 3 — Archivos y prompt
+  - 2027-01-01 · commit `feat(spec-018): read statements and build the prompt`.
+  - Pruebas: typecheck, lint, format:check, 950 pruebas unitarias, check:no-uploads y check:demo-bundle en verde. En un build de producción con la CSP real, dos PDF ficticios (uno con contraseña, probada mal y bien) dieron un prompt con los datos ocultos; pdf.js no se descarga hasta elegir un archivo.
+  - Pendiente del CI: build, e2e y aislamiento de la demo.
 - [ ] Fase 4 — Respuesta, revisión y guardado
 - [ ] Fase 5 — Pagos, resumen y respaldo
 - [ ] Fase 6 — Cierre
