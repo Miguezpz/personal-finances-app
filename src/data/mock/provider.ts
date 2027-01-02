@@ -7,6 +7,7 @@ import { todayIn } from "@/domain/periods";
 import { DEFAULT_TIMEZONE } from "@/domain/settings";
 import { buildLedger } from "@/domain/ledger";
 import type { FinanceSnapshot, IsoDate, Uuid } from "@/domain/types";
+import { EMPTY_SHARED_CARDS } from "@/domain/shared-cards-types";
 import { EMPTY_WORK_DATA } from "@/domain/work-types";
 import type { AuthSession, DataProvider } from "../provider";
 import { denyWrite } from "./read-only";
@@ -40,7 +41,7 @@ export function createMockProvider(options: MockProviderOptions = {}): DataProvi
 
   return {
     mode: "demo",
-    capabilities: { canWrite: false, work: false },
+    capabilities: { canWrite: false, work: false, sharedCards: false },
 
     auth: {
       getSession: () => Promise.resolve(DEMO_SESSION),
@@ -171,6 +172,18 @@ export function createMockProvider(options: MockProviderOptions = {}): DataProvi
       removeAllowance: () => denyWrite("work.removeAllowance"),
       savePeriod: () => denyWrite("work.savePeriod"),
       removePeriod: () => denyWrite("work.removePeriod"),
+    },
+
+    // Spec 018: private too (capabilities.sharedCards).
+    sharedCards: {
+      load: () => Promise.resolve(EMPTY_SHARED_CARDS),
+      saveCardUse: () => denyWrite("sharedCards.saveCardUse"),
+      saveStatement: () => denyWrite("sharedCards.saveStatement"),
+      removeStatement: () => denyWrite("sharedCards.removeStatement"),
+      addMovement: () => denyWrite("sharedCards.addMovement"),
+      updateMovements: () => denyWrite("sharedCards.updateMovements"),
+      addPayment: () => denyWrite("sharedCards.addPayment"),
+      removePayment: () => denyWrite("sharedCards.removePayment"),
     },
 
     loadSnapshot: () => Promise.resolve(s()),

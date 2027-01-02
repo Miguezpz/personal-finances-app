@@ -14,6 +14,7 @@ const PROTECTED_PREFIXES = [
   "/expenses",
   "/recurring",
   "/receivables",
+  "/shared-cards",
   "/credit",
   "/goals",
   "/net-worth",

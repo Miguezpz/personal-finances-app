@@ -73,12 +73,26 @@ export const test = base.extend<Fixtures>({
     await client.auth.signOut();
   },
 
-  ownerPage: async ({ page, owner }, use) => {
+  ownerPage: async ({ page, owner, admin }, use) => {
     await page.goto("/");
     await page.locator("#login-email").fill(owner.email);
     await page.locator("#login-password").fill(owner.password);
     await page.locator('form button[type="submit"]').click();
     await page.waitForURL("**/dashboard");
+    // Onboarding inserts the categories and then their subcategories. Leaving the page in between
+    // stops it for good (it only runs while there are no categories), so wait for the second step.
+    await expect
+      .poll(
+        async () => {
+          const { count } = await admin
+            .from("subcategories")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", owner.id);
+          return count ?? 0;
+        },
+        { timeout: 15_000 },
+      )
+      .toBeGreaterThan(0);
     await use(page);
   },
 });

@@ -90,7 +90,8 @@
   }
   /* Amount fields (prefilled when editing or suggested, e.g. a card's debt): hidden with privacy
      on until focused, so they can still be edited (FR-045). */
-  html[data-privacy="on"] input[data-money]:not(:focus) {
+  html[data-privacy="on"] input[data-money]:not(:focus),
+  html[data-privacy="on"] textarea[data-money]:not(:focus) {
     filter: blur(5px);
   }
 }
@@ -202,7 +203,8 @@
   }
 }
 /* Unlayered on purpose: it must win over the input's `transition-colors` utility (so it keeps those properties). */
-html[data-privacy="off"] input[data-money] {
+html[data-privacy="off"] input[data-money],
+html[data-privacy="off"] textarea[data-money] {
   transition-property: color, background-color, border-color, outline-color, box-shadow, filter;
   transition-duration: var(--duration-base);
 }

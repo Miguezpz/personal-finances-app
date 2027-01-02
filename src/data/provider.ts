@@ -43,6 +43,14 @@ import type {
   WorkRate,
   WorkSpecialDay,
 } from "@/domain/work-types";
+import type {
+  NewSharedMovement,
+  SharedCardsData,
+  SharedCardUse,
+  SharedMovement,
+  SharedPayment,
+  SharedStatement,
+} from "@/domain/shared-cards-types";
 
 // ---------------------------------------------------------------------------
 // Errores tipados
@@ -274,6 +282,33 @@ export interface WorkRepository {
   removePeriod(id: Uuid): Promise<void>;
 }
 
+export type SaveSharedStatementInput = Pick<
+  SharedStatement,
+  "accountId" | "dueOn" | "balance" | "charges" | "fileName"
+> & { cutOffOn: IsoDate; movements: readonly NewSharedMovement[] };
+
+export type MovementPatch = Partial<Omit<NewSharedMovement, "manual">>;
+
+/** Spec 018 · Loaded on its own, outside FinanceSnapshot, like the Work section. */
+export interface SharedCardsRepository {
+  load(): Promise<SharedCardsData>;
+  saveCardUse(use: SharedCardUse): Promise<SharedCardUse>;
+  /** Atomic (RPC save_shared_statement): replaces the card's statement of that month. */
+  saveStatement(
+    input: SaveSharedStatementInput,
+  ): Promise<{ statement: SharedStatement; movements: SharedMovement[] }>;
+  removeStatement(id: Uuid): Promise<void>;
+  /** Creates the month's statement (without cut-off) when the card has none. */
+  addMovement(
+    target: { accountId: Uuid; month: IsoDate },
+    movement: NewSharedMovement,
+  ): Promise<{ statement: SharedStatement; movement: SharedMovement }>;
+  /** The same change for one or many movements. */
+  updateMovements(ids: readonly Uuid[], patch: MovementPatch): Promise<SharedMovement[]>;
+  addPayment(payment: Omit<SharedPayment, "id">): Promise<SharedPayment>;
+  removePayment(id: Uuid): Promise<void>;
+}
+
 // ---------------------------------------------------------------------------
 // Auth
 // ---------------------------------------------------------------------------
@@ -323,6 +358,8 @@ export interface ProviderCapabilities {
    * hides it from the navigation and settings.
    */
   readonly work: boolean;
+  /** Spec 018: the private shared cards section exists. false in the demo, like `work`. */
+  readonly sharedCards: boolean;
 }
 
 export interface DataProvider {
@@ -344,6 +381,7 @@ export interface DataProvider {
   readonly netWorth: NetWorthRepository;
   readonly ledger: LedgerRepository;
   readonly work: WorkRepository;
+  readonly sharedCards: SharedCardsRepository;
   /** Todo el historial en una sola lectura, para exportar a CSV y para los cálculos derivados. */
   loadSnapshot(): Promise<FinanceSnapshot>;
 }

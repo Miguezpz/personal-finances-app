@@ -155,6 +155,11 @@ const eslintConfig = defineConfig([
     files: ["src/i18n/format.ts"],
     rules: { "no-restricted-syntax": ["error", NO_FILE_INPUT] },
   },
+  {
+    // Spec 018: the only file input; it reads card statements in the browser, nothing is uploaded.
+    files: ["src/features/shared-cards/import/StatementFileInput.tsx"],
+    rules: { "no-restricted-syntax": ["error", ...NO_CURRENCY_FORMAT] },
+  },
 ]);
 
 export default eslintConfig;

@@ -12,6 +12,7 @@ import { useEffect } from "react";
 import { useDataProvider } from "./context";
 import type { AuthSession } from "./provider";
 import { queryKeys } from "./query-keys";
+import { saveHiddenWords } from "@/features/shared-cards/import/hidden-words";
 
 export function useSession() {
   const provider = useDataProvider();
@@ -34,6 +35,9 @@ export function useAuthSync() {
         if (!session) {
           queryClient.removeQueries({ queryKey: queryKeys.snapshot });
           queryClient.removeQueries({ queryKey: queryKeys.work });
+          queryClient.removeQueries({ queryKey: queryKeys.sharedCards });
+          // Spec 018: the words hidden from the prompt are personal too.
+          saveHiddenWords("");
         }
       }),
     [provider, queryClient],

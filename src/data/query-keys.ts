@@ -12,4 +12,6 @@ export const queryKeys = {
    * the ledger. Cleared on sign-out like the snapshot.
    */
   work: ["work"] as const,
+  /** Spec 018: same exception as `work`, for the private shared cards section. */
+  sharedCards: ["shared-cards"] as const,
 } as const;

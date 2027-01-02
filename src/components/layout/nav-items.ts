@@ -11,6 +11,7 @@ import {
   Settings,
   Target,
   TrendingUp,
+  UsersRound,
 } from "lucide-react";
 
 /** Navigation groups (spec 008, FR-001), in display order. */
@@ -25,6 +26,7 @@ export interface NavItem {
     | "expenses"
     | "recurring"
     | "receivables"
+    | "sharedCards"
     | "credit"
     | "goals"
     | "netWorth"
@@ -34,12 +36,13 @@ export interface NavItem {
   icon: LucideIcon;
   group: NavGroupId;
   /** Shown only when the provider has this capability (spec 016: the private Work section). */
-  requires?: "work";
+  requires?: "work" | "sharedCards";
 }
 
 /** What decides which destinations exist (a subset of ProviderCapabilities). */
 export interface NavCapabilities {
   work: boolean;
+  sharedCards: boolean;
 }
 
 /** Every destination, already in display order (groups first, then order inside the group). */
@@ -51,6 +54,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/recurring", labelKey: "recurring", icon: CalendarClock, group: "plan" },
   { href: "/goals", labelKey: "goals", icon: Target, group: "plan" },
   { href: "/receivables", labelKey: "receivables", icon: HandCoins, group: "debts" },
+  {
+    href: "/shared-cards",
+    labelKey: "sharedCards",
+    icon: UsersRound,
+    group: "debts",
+    requires: "sharedCards",
+  },
   { href: "/ledger", labelKey: "ledger", icon: BookText, group: "insights" },
   { href: "/net-worth", labelKey: "netWorth", icon: TrendingUp, group: "insights" },
   { href: "/work", labelKey: "work", icon: BriefcaseBusiness, group: "insights", requires: "work" },

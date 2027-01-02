@@ -313,7 +313,7 @@ export function createMemoryProvider(initial: FinanceSnapshot): MemoryProvider {
   return {
     ...base,
     mode: "live",
-    capabilities: { canWrite: true, work: false },
+    capabilities: { canWrite: true, work: false, sharedCards: false },
     state,
     expenses: {
       ...base.expenses,
