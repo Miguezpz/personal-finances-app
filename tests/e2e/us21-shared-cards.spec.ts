@@ -77,6 +77,8 @@ test.describe("Spec 018 · Shared cards (live)", { tag: "@live" }, () => {
     await page.getByRole("textbox", { name: m.sharedCards.answer }).fill(answerFor(id!));
     const review = page.getByTestId("review-statement");
     await expect(review.getByTestId("statement-check")).toHaveText(m.sharedCards.check.match);
+    // A made-up bank: the card is never suggested, so it's chosen by hand.
+    await review.getByLabel(m.sharedCards.card).selectOption({ label: "Banco Uno" });
     await page.getByTestId("save-matching").click();
     await page.getByRole("link", { name: m.sharedCards.goToSharedCards }).click();
 
