@@ -1336,12 +1336,14 @@ La hace el dueño en su navegador. **Ningún archivo, texto, monto ni respuesta 
   - 2027-01-01 · commit `feat(spec-018): transfers, summary and backup`.
   - Pruebas: typecheck, lint, format:check, 977 pruebas unitarias y check:no-uploads en verde (pagos parciales, pago de más, deshacer, resumen en los dos idiomas, CSV y respaldo con falla).
   - Pendiente del CI: build, e2e y aislamiento de la demo.
-- [ ] Fase 6 — Cierre
+- [x] Fase 6 — Cierre
   - 2027-01-01 · commit `docs(spec-018): e2e, README and deploy notes`.
   - Pruebas: typecheck, lint, format:check y `us21` en modo demo (en y es) en verde.
   - Primer CI: `us21` @live falló porque la prueba no elegía la tarjeta (un banco inventado no se sugiere solo); corregida. También falló `us17` @live (en), ajena a esta spec: recarga mientras se crean las categorías iniciales y quedan sin subcategorías.
   - Segundo CI: `us21` @live en verde; `us17` volvió a fallar y `cold-start` fue inestable. Con permiso del dueño, la fixture `ownerPage` ahora espera las subcategorías iniciales. El error de la app (una cuenta nueva que salga a media creación se queda sin ellas) queda para un cambio aparte.
-  - Pendiente: CI del pull request en verde (incluye el recorrido `@live`) y, tras fusionar con permiso, comprobar el despliegue por SHA completo.
+  - Los pendientes del CI de las fases 2 a 5 quedaron cubiertos: CI de `8bc73e1` en verde (pgTAP, contrato, unitarias, 246 e2e, aislamiento de la demo).
+  - 2027-01-01 · PR #1 fusionado con permiso del dueño en `ba3dd7b`. CI de `main` en verde y los dos despliegues de producción de Vercel terminados para `ba3dd7b2da8c1d8dc48a009e0f1744e2c4227f7b`.
+  - Pendiente: Fase 7 (del dueño) y, como cambio aparte, que el arranque de una cuenta nueva reponga las subcategorías si se interrumpe.
 - [ ] Fase 7 — Estados reales, con el dueño
 
 Al cerrar una fase, márcala y anota debajo la fecha, el commit, las pruebas corridas y lo que quedó pendiente del CI.
