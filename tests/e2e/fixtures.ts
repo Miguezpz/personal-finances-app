@@ -79,8 +79,8 @@ export const test = base.extend<Fixtures>({
     await page.locator("#login-password").fill(owner.password);
     await page.locator('form button[type="submit"]').click();
     await page.waitForURL("**/dashboard");
-    // Onboarding inserts the categories and then their subcategories. Leaving the page in between
-    // stops it for good (it only runs while there are no categories), so wait for the second step.
+    // Onboarding inserts the categories and then their subcategories: wait for the second step, so
+    // a test that navigates right away doesn't cut it off and find no subcategories.
     await expect
       .poll(
         async () => {

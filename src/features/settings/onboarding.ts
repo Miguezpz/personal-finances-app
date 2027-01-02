@@ -3,7 +3,8 @@
 /**
  * First-run onboarding (T054): when the account has no categories yet, create the default
  * taxonomy (categories with their i18n `nameKey` and icon; subcategories untranslated, spec 004)
- * and the default user_settings row.
+ * and the default user_settings row. A run cut off between the two inserts (tab closed or
+ * reloaded) leaves categories without any subcategory: the next load adds only those.
  *
  * Idempotent: only missing defaults are created (categories matched by name, subcategories by
  * name within their category, since they have no key); rows another tab created first are
@@ -21,8 +22,8 @@ import { DEFAULT_TAXONOMY } from "@/domain/default-taxonomy";
 import { DEFAULT_USER_SETTINGS } from "@/domain/settings";
 import type { FinanceSnapshot } from "@/domain/types";
 
-export const needsOnboarding = (snapshot: Pick<FinanceSnapshot, "categories">) =>
-  snapshot.categories.length === 0;
+export const needsOnboarding = (snapshot: Pick<FinanceSnapshot, "categories" | "subcategories">) =>
+  snapshot.categories.length === 0 || snapshot.subcategories.length === 0;
 
 /**
  * Creates whatever default is missing. Returns true if anything was written.
@@ -35,22 +36,29 @@ export const needsOnboarding = (snapshot: Pick<FinanceSnapshot, "categories">) =
 export async function runOnboarding(provider: DataProvider): Promise<boolean> {
   if (!provider.capabilities.canWrite) return false;
 
-  const categories = await provider.taxonomy.listCategories();
-  if (!needsOnboarding({ categories })) return false;
-
-  await Promise.all([
-    // Persist the settings row with the defaults (upsert; harmless if it already exists).
-    provider.settings.update(DEFAULT_USER_SETTINGS),
-    provider.taxonomy.insertCategories(
-      DEFAULT_TAXONOMY.map((def) => ({
-        name: def.name,
-        nameKey: def.nameKey,
-        macro: def.macro,
-        archived: false,
-        icon: def.icon,
-      })),
-    ),
+  const [categories, subcategories] = await Promise.all([
+    provider.taxonomy.listCategories(),
+    provider.taxonomy.listSubcategories(),
   ]);
+  if (!needsOnboarding({ categories, subcategories })) return false;
+
+  // Finishing a cut-off run must not touch the settings or the categories the owner may have
+  // changed since.
+  if (categories.length === 0) {
+    await Promise.all([
+      // Persist the settings row with the defaults (upsert; harmless if it already exists).
+      provider.settings.update(DEFAULT_USER_SETTINGS),
+      provider.taxonomy.insertCategories(
+        DEFAULT_TAXONOMY.map((def) => ({
+          name: def.name,
+          nameKey: def.nameKey,
+          macro: def.macro,
+          archived: false,
+          icon: def.icon,
+        })),
+      ),
+    ]);
+  }
 
   // Read back the categories (also the ones another tab may have created first).
   const byName = new Map((await provider.taxonomy.listCategories()).map((c) => [c.name, c]));
