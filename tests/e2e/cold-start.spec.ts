@@ -47,19 +47,10 @@ test.describe("Cold start and offline", { tag: "@live" }, () => {
     owner,
   }, testInfo) => {
     const m = MESSAGES[(testInfo.project.metadata as { locale: Locale }).locale];
-    // Default categories come from onboarding (background).
-    await expect
-      .poll(async () => {
-        const { count } = await admin
-          .from("subcategories")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", owner.id);
-        return count ?? 0;
-      })
-      .toBeGreaterThan(0);
-
     await page.goto("/expenses");
     await expect(page.getByTestId("new-menu")).toBeEnabled();
+    // The menu is enabled before the data arrives: going offline then would cut the load off.
+    await expect(page.getByTestId("empty-add-expense")).toBeVisible();
 
     await context.setOffline(true);
     await expect(page.getByRole("status").filter({ hasText: m.common.offline })).toBeVisible();
