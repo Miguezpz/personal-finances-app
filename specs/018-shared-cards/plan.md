@@ -1340,6 +1340,7 @@ La hace el dueño en su navegador. **Ningún archivo, texto, monto ni respuesta 
   - 2027-01-01 · commit `docs(spec-018): e2e, README and deploy notes`.
   - Pruebas: typecheck, lint, format:check y `us21` en modo demo (en y es) en verde.
   - Primer CI: `us21` @live falló porque la prueba no elegía la tarjeta (un banco inventado no se sugiere solo); corregida. También falló `us17` @live (en), ajena a esta spec: recarga mientras se crean las categorías iniciales y quedan sin subcategorías.
+  - Segundo CI: `us21` @live en verde; `us17` volvió a fallar y `cold-start` fue inestable. Con permiso del dueño, la fixture `ownerPage` ahora espera las subcategorías iniciales. El error de la app (una cuenta nueva que salga a media creación se queda sin ellas) queda para un cambio aparte.
   - Pendiente: CI del pull request en verde (incluye el recorrido `@live`) y, tras fusionar con permiso, comprobar el despliegue por SHA completo.
 - [ ] Fase 7 — Estados reales, con el dueño
 
